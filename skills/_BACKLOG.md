@@ -34,4 +34,5 @@ type 기준: 정답이 하나로 정해지나? YES→script / NO→rule
 | knowledge-check | ✅ 연결 | 2026-11-15 신설. "지식 검증 (이어서)" 트리거 |
 | field-note | ✅ 연결 | 2026-11-15 신설. "현장메모:" 트리거, 밤 인제스트는 second-brain CLAUDE.md §4.1.7로 같은 절차 |
 | grill-me | ✅ 연결 | 2026-11-22 도입. 명시 호출 때만 작동("그릴미: 주제") |
+| video-director | ✅ 연결 | 2026-11-29 신설(셀토스 첫 작품). 영상 제작 요청 때 질문→장면표→시작 그림→영상→완성. 교훈 원본 gpu-agent `docs/directing-lessons.md`, 영상 요청 시 전역 훅이 교훈 읽기 안내 |
 | broker-api · verify-distribute · databot-alert-debug | 🪦 은퇴 | 2026-11-13 결재 에이전트 체계 폐지로 은퇴(커밋 `ef3ca5b`). 디스크에 없음, git 이력(`9f4bf0b`)에만 남음 |
