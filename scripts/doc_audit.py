@@ -6,6 +6,8 @@ Checks (settings in ~/projects/_meta/governance/doc_registry.yaml):
   2. missing   — a ~/projects/... path written in a doc that does not exist on disk
   3. plist     — a launchd plist copy in a repo differs from ~/Library/LaunchAgents
   4. status    — a doc says a launchd job is installed/not installed and launchctl says otherwise
+  + helpers   — count of .py files still carrying copied env / Supabase helpers (_sb, _env, sb_get …; rule
+                _shared/solo_common/copied_helpers.py, decision 2026-12-02 Q5a). Report only, no Linear issue.
 
 Output: ~/projects/_meta/logs/doc_audit.md (report) + doc_audit.json (for the engine dashboard).
   python3 doc_audit.py            # report only
@@ -223,6 +225,24 @@ CHECKS = {
 }
 
 
+HELPER_REPOS = ("cadam", "content-engine", "web-engine/cadam-erp", "keyword-scan", "import-lease", "football-blog")
+
+
+def helper_copies() -> dict:
+    """repo -> [relative paths] of .py files with copied helpers (solo_common.copied_helpers rule)."""
+    try:
+        sys.path.insert(0, str(HOME / "projects/_shared"))
+        from solo_common import copied_helpers as ch
+    except Exception as e:  # noqa: BLE001
+        print(f"[doc_audit] copied_helpers unavailable: {e}", file=sys.stderr)
+        return {}
+    out = {}
+    for repo in HELPER_REPOS:
+        root = HOME / "projects" / repo
+        out[repo] = [os.path.relpath(p, root) for p in ch.scan(str(root))] if root.is_dir() else []
+    return out
+
+
 def linear_sync(results: dict) -> None:
     items = []
     for key, rows in results.items():
@@ -251,6 +271,7 @@ def main() -> int:
         "status": check_status(files, reg),
         "code": check_code(reg),
     }
+    helpers = helper_copies()
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)
     md = [f"# 문서 점검 결과 ({now})", "", f"점검한 문서 {len(files)}개. 설정 `_meta/governance/doc_registry.yaml`.", ""]
@@ -258,9 +279,16 @@ def main() -> int:
         md.append(f"## {CHECKS[key]} — {len(rows)}건")
         md += [f"- `{r['file']}:{r['line']}` — {r['why']}" + (f"  \n  > {r['text']}" if r["text"] else "") for r in rows] or ["- 없음"]
         md.append("")
+    total = sum(len(v) for v in helpers.values())
+    md.append(f"## 복사된 도우미가 남은 파이썬 파일 — {total}개 (참고, 고칠 때마다 줄어듦)")
+    md += [f"- {repo}: {len(v)}개" + (" — " + ", ".join(sorted(v)[:8]) + (" …" if len(v) > 8 else "") if v else "")
+           for repo, v in helpers.items()]
+    md.append("")
     OUT_MD.write_text("\n".join(md), encoding="utf-8")
     OUT_JSON.write_text(json.dumps({"at": now, "docs": len(files), "counts": {k: len(v) for k, v in results.items()},
-                                    "results": results}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                    "results": results,
+                                    "helper_copies": {r: len(v) for r, v in helpers.items()}}, ensure_ascii=False, indent=1),
+                        encoding="utf-8")
     print(" · ".join(f"{CHECKS[k]} {len(v)}" for k, v in results.items()), f"(문서 {len(files)}개) → {short(OUT_MD)}")
     if "--linear" in sys.argv:
         linear_sync(results)
