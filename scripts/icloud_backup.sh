@@ -6,10 +6,12 @@
 # the backup.
 #
 # What it does (read-only on the warehouse; other sessions may keep working while it runs):
-#   daily  -> data_YYYYMMDD.tar.zst : everything in _data except <business>/media and .git
+#   daily  -> data_YYYYMMDD.tar.zst : everything in _data except <business>/media, .git and video/audio files
+#             (*.mp4 *.mov *.webm *.mkv *.wav — work renders grew the daily archive ~1-2GB/day, 12-03; they go weekly)
 #             + consistent SQLite snapshots (sqlite3 .backup) under shared/work/icloud-backup/sqlite-snapshot/
 #             (restore DBs from the snapshot copy, not from the live file in the archive)
-#   weekly -> media_YYYYMMDD.tar    : every <business>/media folder (photos/videos, no compression)
+#   weekly -> media_YYYYMMDD.tar    : every <business>/media folder + video/audio files from the data folders
+#             (photos/videos, no compression)
 #             runs on Saturdays, or whenever no media archive exists yet
 #             EXCEPT any folder that contains a file named .no-cloud-backup (private data stays off iCloud)
 # The folder list is discovered on every run, so moved/new folders are picked up automatically.
@@ -66,6 +68,11 @@ for e in * .[!.]*; do
   fi
 done
 
+# Video/audio outside media/: kept out of the daily archive, added to the weekly media archive.
+AV_EXT=(mp4 MP4 mov MOV webm mkv wav WAV)
+AV_EXCLUDES=(); AV_FIND=(); for x in "${AV_EXT[@]}"; do AV_EXCLUDES+=(--exclude "*.$x"); AV_FIND+=(-o -name "*.$x"); done
+AV_FIND=("(" "${AV_FIND[@]:1}" ")")
+
 # Verify an archive can be read end to end; prints the file count.
 count_entries() { if [[ "$1" == *.zst ]]; then zstd -dc "$1" | tar -tf - | wc -l | tr -d " "; else tar -tf "$1" | wc -l | tr -d " "; fi; }
 
@@ -85,7 +92,7 @@ run_data() {
   # 2) archive (write .partial first so a half-written file never looks like a backup)
   local out="$DEST/data_$TODAY.tar.zst" tmp="$DEST/.data_$TODAY.tar.zst.partial"
   [ "$(free_gb)" -ge 10 ] || fail "맥 남은 공간 $(free_gb)GB (10GB 미만)"
-  tar -cf - "${DATA_ITEMS[@]}" 2>>"$LOG" | zstd -q -T0 -6 -o "$tmp" -f
+  tar -cf - "${AV_EXCLUDES[@]}" "${DATA_ITEMS[@]}" 2>>"$LOG" | zstd -q -T0 -6 -o "$tmp" -f
   local rc=("${PIPESTATUS[@]}")
   # tar exits 1 when a file vanished/changed while reading (another session working) — accept, verify below
   [ "${rc[1]}" -eq 0 ] || { rm -f "$tmp"; fail "data 압축 실패 (zstd ${rc[1]})"; }
@@ -99,14 +106,17 @@ run_data() {
 
 run_media() {
   [ ${#MEDIA_ITEMS[@]} -gt 0 ] || { MEDIA_MSG="media 폴더 없음"; return; }
-  local need; need=$(( $(du -sg "${MEDIA_ITEMS[@]}" | awk '{s+=$1} END{print s}') + 5 ))
+  local avlist="$STATE/av-files.list"
+  find "${DATA_ITEMS[@]}" -type f "${AV_FIND[@]}" -print0 2>/dev/null > "$avlist"
+  local avg; avg=$(xargs -0 du -ck < "$avlist" 2>/dev/null | tail -1 | awk '{print int($1/1048576)}')
+  local need; need=$(( $(du -sg "${MEDIA_ITEMS[@]}" | awk '{s+=$1} END{print s}') + ${avg:-0} + 5 ))
   [ "$(free_gb)" -ge "$need" ] || fail "맥 남은 공간 $(free_gb)GB (media 백업에 ${need}GB 필요)"
   local out="$DEST/media_$TODAY.tar" tmp="$DEST/.media_$TODAY.tar.partial"
   # Private folders stay off iCloud: a folder that contains a file named .no-cloud-backup is left out of the archive.
   local -a skip=(); local m
   while IFS= read -r m; do skip+=(--exclude "${m%/.no-cloud-backup}"); done < <(find "${MEDIA_ITEMS[@]}" -name .no-cloud-backup -type f 2>/dev/null)
   [ ${#skip[@]} -gt 0 ] && log "media: leaving out $(( ${#skip[@]} / 2 )) private folder(s) marked .no-cloud-backup"
-  tar -cf "$tmp" "${skip[@]}" "${MEDIA_ITEMS[@]}" 2>>"$LOG"; local rc=$?
+  tar -cf "$tmp" "${skip[@]}" --null -T "$avlist" "${MEDIA_ITEMS[@]}" 2>>"$LOG"; local rc=$?   # bsdtar: -T must come before the folder operands
   local cnt; cnt=$(count_entries "$tmp")
   [ "${cnt:-0}" -gt 100 ] || { rm -f "$tmp"; fail "media 묶음 검증 실패 (tar $rc, 항목 ${cnt:-0}개)"; }
   mv -f "$tmp" "$out"
