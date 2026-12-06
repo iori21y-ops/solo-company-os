@@ -128,7 +128,7 @@ web-engine/
 ```
 - 지금은 묶음 폴더일 뿐 공통 웹 코드는 없다. 두 사이트 이상이 같은 코드를 쓰게 되면 그때 `packages/`를 만든다.
 - 실행 기록(로그)은 그 작업의 코드가 있는 프로젝트의 `logs/`에 둔다. 5MB 넘으면 주간 정리(`cadam/ops/cleanup_logs.sh`)가 줄인다.
-- 공용 코드와 엔진 코드는 launchd가 쓰는 `/usr/bin/python3`(3.9)에서 돌아야 한다.
+- 공용 코드와 엔진 코드는 launchd가 쓰는 시스템 Python 3.9에서 돌아야 한다 (launchd 실행 방식은 WORK_RULES §8: `/bin/sh`로 감싸기).
 
 ## 4. 데이터 창고
 

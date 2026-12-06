@@ -20,6 +20,7 @@ import fnmatch
 import glob
 import json
 import os
+import plistlib
 import re
 import subprocess
 import sys
@@ -153,6 +154,25 @@ def check_plists(reg) -> list[dict]:
     return out
 
 
+XCODE_SHIMS = ("/usr/bin/python3", "/usr/bin/pip3", "/usr/bin/git", "/usr/bin/make")
+
+
+def check_launchers() -> list[dict]:
+    """Jobs must not start an Xcode tool shim directly: with _data on an external volume, TCC can attribute
+    the process to another shim (e.g. /usr/bin/git, no Full Disk Access) and deny it (2026-12-06).
+    Fix: _meta/scripts/launchd_sh_wrap.py --apply --reload (wraps in /bin/sh)."""
+    out = []
+    for f in sorted(AGENTS.glob("*.plist")):
+        try:
+            args = plistlib.loads(f.read_bytes()).get("ProgramArguments") or []
+        except Exception:
+            continue
+        if args and args[0] in XCODE_SHIMS:
+            out.append({"file": short(f), "line": 0, "text": " ".join(args[:3])[:160],
+                        "why": f"{args[0]}를 직접 실행 → /bin/sh로 감싸기 (launchd_sh_wrap.py)"})
+    return out
+
+
 def loaded_labels() -> set[str]:
     try:
         r = subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=20)
@@ -222,6 +242,7 @@ CHECKS = {
     "plist": "예약 작업 설정 사본이 원본과 다름",
     "status": "예약 작업 상태가 문서와 실제가 다름",
     "code": "코드·예약 작업 설정에 남은 옛 경로·주소",
+    "launcher": "예약 작업이 Xcode 바로가기(/usr/bin/python3 등)를 직접 실행",
 }
 
 
@@ -270,6 +291,7 @@ def main() -> int:
         "plist": check_plists(reg),
         "status": check_status(files, reg),
         "code": check_code(reg),
+        "launcher": check_launchers(),
     }
     helpers = helper_copies()
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
