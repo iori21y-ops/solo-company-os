@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Wrap launchd jobs that start /usr/bin/python3 directly in /bin/sh.
+"""Wrap launchd jobs that start /usr/bin/python3 (or Homebrew node) directly in /bin/sh.
 
 Why (2026-12-06): with _data on an external volume, macOS TCC checks Full Disk Access against the
 *first* binary launchd starts. /usr/bin/python3 is an Xcode tool shim that shares one code identity
 (com.apple.dt.xcode_select.tool-shim-public) with /usr/bin/git etc.; tccd sometimes attributes the
 python process to /usr/bin/git (no FDA) and denies access. /bin/sh has FDA and a unique identity,
 so the job becomes:  /bin/sh -c 'exec <PY> "$@"' sh <original args...>
+Node (2026-12-06): FDA for node is granted to the versioned Cellar path, which changes on every
+`brew upgrade`; wrapping in /bin/sh keeps FDA on /bin/sh and survives upgrades.
 
 Usage: launchd_sh_wrap.py [--apply] [--reload]
   default = dry run (prints what would change)
@@ -24,6 +26,9 @@ from pathlib import Path
 AGENTS = Path.home() / "Library/LaunchAgents"
 PY = str(Path.home() / "projects/_shared/bin/python3")
 SH_CMD = 'exec %s "$@"' % PY
+NODE = "/opt/homebrew/bin/node"
+# first ProgramArguments entry -> sh -c command used to exec the real interpreter
+WRAP = {"/usr/bin/python3": SH_CMD, NODE: 'exec %s "$@"' % NODE}
 BACKUP = Path.home() / ("projects/_data/shared/backups/launchagents-%s" % time.strftime("%Y%m%d-%H%M"))
 REPO_ROOTS = [Path.home() / "projects" / d for d in
               ("content-engine", "cadam", "web-engine", "_meta", "_shared", "keyword-scan", "import-lease")]
@@ -68,9 +73,9 @@ def main():
         except Exception:
             continue
         args = d.get("ProgramArguments") or []
-        if not args or args[0] != "/usr/bin/python3":
+        if not args or args[0] not in WRAP:
             continue
-        new_args = ["/bin/sh", "-c", SH_CMD, "sh"] + args[1:]
+        new_args = ["/bin/sh", "-c", WRAP[args[0]], "sh"] + args[1:]
         copies = repo_copies(f.name, raw)
         print(f"{d.get('Label')}: {args[1:3]} -> sh wrap  repo copies={len(copies)}")
         if not a.apply:

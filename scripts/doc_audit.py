@@ -155,6 +155,8 @@ def check_plists(reg) -> list[dict]:
 
 
 XCODE_SHIMS = ("/usr/bin/python3", "/usr/bin/pip3", "/usr/bin/git", "/usr/bin/make")
+# Homebrew node: FDA sits on the versioned Cellar path, which changes on brew upgrade (2026-12-06)
+BREW_NODE = ("/opt/homebrew/bin/node",)
 
 
 def check_launchers() -> list[dict]:
@@ -167,7 +169,8 @@ def check_launchers() -> list[dict]:
             args = plistlib.loads(f.read_bytes()).get("ProgramArguments") or []
         except Exception:
             continue
-        if args and args[0] in XCODE_SHIMS:
+        if args and (args[0] in XCODE_SHIMS or args[0] in BREW_NODE
+                     or args[0].startswith("/opt/homebrew/Cellar/node")):
             out.append({"file": short(f), "line": 0, "text": " ".join(args[:3])[:160],
                         "why": f"{args[0]}를 직접 실행 → /bin/sh로 감싸기 (launchd_sh_wrap.py)"})
     return out
