@@ -14,7 +14,7 @@
 
 | 사본 | 원본 | 내용 | 하나로 합치는 방법 | 기한 |
 |---|---|---|---|---|
-| `content-engine/brands/rentailor/video/uploader.py`·`brands/football/video/publish.py`·`upload_all.py` | `content-engine/video/pipeline/youtube.py` | 유튜브 업로드·썸네일·댓글·공개 범위 (토큰 파일 경로는 `video/pipeline/common._cred`) | 실제 게시 없이는 검증할 수 없고 두 쇼츠 라인 모두 보류 중 → 쇼츠 과정 재설계 때 `engine/`으로 하나로 | 쇼츠 재설계 때 |
+| `content-engine/brands/rentailor/video/uploader.py`·`brands/football/video/publish.py`·`upload_all.py` | `content-engine/video/pipeline/youtube.py` | 유튜브 업로드·썸네일·댓글·공개 범위 (토큰 파일 경로는 `video/pipeline/common._cred`) | 실제 게시 없이는 검증할 수 없고 두 쇼츠 라인 모두 보류 중 → 쇼츠 과정 재설계 때 `engine/`으로 하나로. 2026-12-06 실측 업로드 코드 6곳(위 3개 + `video/longform/lf1-lease-rent-loan/reupload_with_signature.py`·`football-blog/football/content/video.py`·원본), 공개 시 `register_site_clip`·`naver_add_short`가 원본에 붙어 있음 — 새 세션 인계문 `cadam/docs/decisions/2026-12-06-shorts-upload-handoff.md` | 쇼츠 재설계 때 |
 
 ## C. 아직 규칙을 어기는 곳 (다른 프로젝트 코드를 직접 불러 씀)
 
