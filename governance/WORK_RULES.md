@@ -90,6 +90,6 @@
 ## 8. 실행 환경
 | 어디 | 무엇으로 실행 |
 |---|---|
-| launchd 예약 작업, `_shared`(solo_common), `content-engine`, `cadam`(core·collect·check 등) | 시스템 Python 3.9 — 새 문법(3.10+) 쓰지 않기. **launchd plist는 `/bin/sh -c 'exec ~/projects/_shared/bin/python3 "$@"' sh <스크립트> …`로 감싼다** — `/usr/bin/python3`를 직접 실행하면 외장 디스크(_data) 접근이 가끔 거부됨(2026-12-06, 맥 권한이 Xcode 바로가기를 git과 헷갈림). node 서버·작업도 `/bin/sh -c 'exec /opt/homebrew/bin/node "$@"' sh …`로 감싼다(node 출입증은 버전 경로라 brew 업그레이드 때 깨짐, 2026-12-06). 바꾸기: `_meta/scripts/launchd_sh_wrap.py --apply --reload`(돌고 있는 서버는 재시작 승인 후), 주간 doc_audit가 검사 |
+| launchd 예약 작업, `_shared`(solo_common), `content-engine`, `cadam`(core·collect·check 등) | 시스템 Python 3.9 — 새 문법(3.10+) 쓰지 않기. **launchd plist는 `/bin/sh -c 'exec ~/projects/_shared/bin/python3 "$@"' sh <스크립트> …`로 감싼다** — `/usr/bin/python3`를 직접 실행하면 외장 디스크(_data) 접근이 가끔 거부됨(2026-12-06, 맥 권한이 Xcode 바로가기를 git과 헷갈림). node 서버·작업도 `/bin/sh -c 'exec /opt/homebrew/bin/node "$@"' sh …`로 감싼다(node 출입증은 버전 경로라 brew 업그레이드 때 깨짐, 2026-12-06). 바꾸기: `_meta/scripts/launchd_sh_wrap.py --apply --reload`(돌고 있는 서버는 재시작 승인 후), 주간 doc_audit가 검사 . **plist의 로그 경로(`StandardOutPath`·`StandardErrorPath`)는 `_data`(외장)에 두지 않고 그 코드 프로젝트의 `logs/`에 둔다** — launchd가 외장의 로그 파일을 못 열면 작업이 아예 시작되지 않는다(exit 78, 2026-12-06 백업 등 9개 하루 멈춤). 스크립트가 직접 쓰는 `_data` 로그는 괜찮다. 매일 감사(audit_jobs A5)가 검사 |
 | `content-engine/video` (수동 쇼츠, 옛 my-shorts) | `.venv/bin/python` (시스템 python3에는 librosa 없음) |
 | GPU 서버 (Windows, Tailscale) | 항상 `ssh gpu-server "명령"` — IP 직접 입력 금지, 한 명령씩 |

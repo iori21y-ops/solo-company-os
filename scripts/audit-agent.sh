@@ -58,8 +58,11 @@ is_today(){ [ "$(date -r "$1" '+%Y-%m-%d' 2>/dev/null)" = "$TODAY" ]; }
 check_false_success(){
   local label="$1" log="$2" ok_re="$3" artifact="$4"
   [ -f "$log" ] || return 0
-  # 오늘 로그에 성공 문자열이 있는지(없으면 A2 대상 아님 — A3/A4가 다룸)
-  if tail -60 "$log" 2>/dev/null | grep -Eq "$ok_re"; then
+  # 오늘 로그에 성공 문자열이 있는지(없으면 A2 대상 아님 — A1/A4가 다룸)
+  # 2026-12-06: only today's lines count (both `date` default "Sun Dec  6 … 2026" and ISO "2026-12-06" stamps);
+  #   before, an old success line plus a missing today folder raised a misleading A2.
+  local today_c; today_c="$(LC_ALL=C date '+%a %b %e')"
+  if tail -60 "$log" 2>/dev/null | grep -F -e "$today_c" -e "$TODAY" | grep -Eq "$ok_re"; then
     if [ -n "$artifact" ] && [ -e "$artifact" ]; then
       if ! is_today "$artifact"; then
         add_finding "A2|high|$label|로그엔 성공인데 산출물 mtime이 오늘 아님($(date -r "$artifact" '+%m-%d %H:%M' 2>/dev/null)) — 거짓성공 의심"

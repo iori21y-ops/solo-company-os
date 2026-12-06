@@ -6,6 +6,7 @@ findings in audit-agent's format, one per line:  CODE|SEV|label|description
   A1  resident (KeepAlive) service loaded but no process
   A1  scheduled job failed N audits in a row (exit != 0; for scheduled jobs SIGTERM -15/143 counts as a failure)
   A4  job log not updated for more than 2 x its schedule period
+  A5  StandardOut/ErrorPath on the external _data volume (launchd exit 78)
 Usage:
   audit_jobs.py --streak FILE            # print findings, update the streak file
   audit_jobs.py --streak FILE --dry-run  # print findings, keep the streak file
@@ -33,6 +34,11 @@ REAL_LOGS = {
     "com.cadam.data-registry": [str(HOME / "projects/cadam/docs/data-registry-counts.md")],
     # launchd.log only receives stderr (stale since an 11-14 iCloud permission error); backup.log is written every run
     "com.solo.icloud-backup": [str(HOME / "projects/_data/shared/work/icloud-backup/backup.log")],
+    # 2026-12-06: launchd stdout moved to <project>/logs (empty on success); these scripts write their own logs
+    "com.cadam.backup-cadam": [str(HOME / "projects/_data/rentailor/backups/auto/backup.log")],
+    "com.solo.warehouse-git": [str(HOME / "projects/_data/shared/work/warehouse-git/sync.log")],
+    "com.cadam.terms-accuracy": [str(HOME / "projects/cadam/logs/terms_accuracy_2*.log")],
+    "com.cadam.vehicle-accuracy": [str(HOME / "projects/cadam/logs/vehicle_accuracy_2*.log")],
     # stdout goes to /dev/null and the err log stays empty on success; the script writes its own log
     "com.importlease.encar-used": [str(HOME / "projects/import-lease/logs/encar_used.log")],
     # prints nothing on success (log only gets stderr on errors); the weekly report file is rewritten every run
@@ -157,6 +163,16 @@ def main():
         period = PERIOD_OVERRIDE.get(label) or period_of(d)
         kind = "resident" if resident else (f"every {period}s" if "StartInterval" in d else f"cal {human(period)}" if period else "atload")
         table.append(f"{label}\t{kind}\t{'pid ' + st['pid'] if st['pid'] else 'exit ' + str(st['exit'])}")
+
+        # 2026-12-06: launchd (xpcproxy) cannot open log files on the external _data volume -> exit 78, job never starts.
+        # Flag such log paths right away, and treat exit 78 as high severity on the first audit (no streak wait).
+        for key in ("StandardOutPath", "StandardErrorPath"):
+            lp = d.get(key) or ""
+            if lp.startswith((str(HOME / "projects/_data/"), "/Volumes/")):
+                findings.append(f"A5|high|{label}|{key}가 외장 _data({lp}) — launchd가 못 열어 exit 78로 시작 못 함, <프로젝트>/logs/로 옮길 것")
+                break
+        if st["exit"] == "78":
+            findings.append(f"A1|high|{label}|종료 코드 78(EX_CONFIG) — 로그·작업 폴더 경로를 launchd가 못 열어 작업이 시작도 못 함")
 
         if resident:
             if not st["pid"]:
