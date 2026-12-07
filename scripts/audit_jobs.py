@@ -6,7 +6,7 @@ findings in audit-agent's format, one per line:  CODE|SEV|label|description
   A1  resident (KeepAlive) service loaded but no process
   A1  scheduled job failed N audits in a row (exit != 0; for scheduled jobs SIGTERM -15/143 counts as a failure)
   A4  job log not updated for more than 2 x its schedule period
-  A5  StandardOut/ErrorPath on the external _data volume (launchd exit 78)
+  A10 StandardOut/ErrorPath on the external _data volume (launchd exit 78)
 Usage:
   audit_jobs.py --streak FILE            # print findings, update the streak file
   audit_jobs.py --streak FILE --dry-run  # print findings, keep the streak file
@@ -19,7 +19,7 @@ from pathlib import Path
 HOME = Path.home()
 AGENTS = HOME / "Library/LaunchAgents"
 PREFIXES = ("com.cadam.", "com.rentailor.", "com.blogengine.", "com.importlease.", "com.iori21y.",
-            "com.kim.", "com.solo.", "com.user.secondbrain.", "homebrew.mxcl.postgresql")
+            "com.kim.", "com.solo.", "com.sololab.", "com.user.secondbrain.", "homebrew.mxcl.postgresql")
 FRESH_MULT = 2          # owner decision 2026-11-13: alert after 2 x schedule period
 STREAK_N = 2            # consecutive failing audits before alerting
 POLLER_MAX = 3600       # interval jobs at or below this only log when they have work -> no log-age check
@@ -169,7 +169,7 @@ def main():
         for key in ("StandardOutPath", "StandardErrorPath"):
             lp = d.get(key) or ""
             if lp.startswith((str(HOME / "projects/_data/"), "/Volumes/")):
-                findings.append(f"A5|high|{label}|{key}가 외장 _data({lp}) — launchd가 못 열어 exit 78로 시작 못 함, <프로젝트>/logs/로 옮길 것")
+                findings.append(f"A10|high|{label}|{key}가 외장 _data({lp}) — launchd가 못 열어 exit 78로 시작 못 함, <프로젝트>/logs/로 옮길 것")
                 break
         if st["exit"] == "78":
             findings.append(f"A1|high|{label}|종료 코드 78(EX_CONFIG) — 로그·작업 폴더 경로를 launchd가 못 열어 작업이 시작도 못 함")

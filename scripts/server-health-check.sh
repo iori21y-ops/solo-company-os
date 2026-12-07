@@ -8,10 +8,22 @@ LOG_FILE="$HOME/projects/_meta/logs/health-check.log"
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 PROBLEMS=""
 
-# --- 1. 디스크 용량 (90% 이상 경고) ---
+# --- 1. 디스크 용량 (내장 / 90% 이상 경고) ---
 DISK_USAGE=$(df -H / | awk 'NR==2 {gsub(/%/,""); print $5}')
 if [ "$DISK_USAGE" -ge 90 ]; then
-  PROBLEMS="${PROBLEMS}🔴 디스크 ${DISK_USAGE}% 사용 중\n　→ docker system prune -a 또는 로그 정리 필요\n"
+  PROBLEMS="${PROBLEMS}🔴 디스크 ${DISK_USAGE}% 사용 중\n　→ 로그·캐시 정리 필요\n"
+fi
+
+# --- 1-2. 외장 SSD (/Volumes/NVMe2T) — _data 심볼릭 링크 대상 (2026-12-05~) ---
+if ! mount | grep -q " on /Volumes/NVMe2T "; then
+  PROBLEMS="${PROBLEMS}🔴 외장 SSD(/Volumes/NVMe2T) 연결 끊김 — 데이터 창고(_data) 전체 멈춤\n　→ 케이블·마운트 확인\n"
+else
+  EXT_USAGE=$(df -H /Volumes/NVMe2T | awk 'NR==2 {gsub(/%/,""); print $5}')
+  if [ -n "$EXT_USAGE" ] && [ "$EXT_USAGE" -ge 90 ]; then
+    PROBLEMS="${PROBLEMS}🔴 외장 SSD ${EXT_USAGE}% 사용 중\n　→ 로그·캐시·옛 백업 정리 필요\n"
+  elif [ -n "$EXT_USAGE" ] && [ "$EXT_USAGE" -ge 80 ]; then
+    PROBLEMS="${PROBLEMS}🟡 외장 SSD ${EXT_USAGE}% 사용 중\n　→ 로그·캐시·옛 백업 정리 권장\n"
+  fi
 fi
 
 # --- 2. 메모리 사용률 (90% 이상 경고) ---
@@ -67,16 +79,10 @@ if [ "$HTTP_CODE" != "200" ]; then
   PROBLEMS="${PROBLEMS}🔴 rentailor.co.kr 응답 ${HTTP_CODE}\n　→ Vercel 대시보드 확인: https://vercel.com/dashboard\n"
 fi
 
-# --- 12. Docker 디스크 사용량 (10GB 이상 경고) ---
-DOCKER_USAGE=$(docker system df --format '{{.Size}}' 2>/dev/null | head -1)
-if echo "$DOCKER_USAGE" | grep -qiE "^[0-9]{2,}(\.[0-9]+)?GB"; then
-  PROBLEMS="${PROBLEMS}🟡 Docker 디스크 ${DOCKER_USAGE} 사용 중\n　→ 정리: docker system prune -a\n"
-fi
-
 # --- 13. 로그 파일 크기 (100MB 이상 경고) ---
-LARGE_LOGS=$(find "$HOME/projects/_meta" "$HOME/.openclaw" -name "*.log" -size +100M 2>/dev/null)
+LARGE_LOGS=$(find "$HOME/projects/_meta" "$HOME/projects/cadam/logs" "$HOME/projects/content-engine/logs" -name "*.log" -size +100M 2>/dev/null)
 if [ -n "$LARGE_LOGS" ]; then
-  PROBLEMS="${PROBLEMS}🟡 100MB 초과 로그 파일 발견\n　→ 확인: find ~/projects/_meta ~/.openclaw -name '*.log' -size +100M\n"
+  PROBLEMS="${PROBLEMS}🟡 100MB 초과 로그 파일 발견\n　→ 확인: find ~/projects/_meta ~/projects/cadam/logs ~/projects/content-engine/logs -name '*.log' -size +100M\n"
 fi
 
 # --- 결과 처리 ---
@@ -103,7 +109,6 @@ if [ -n "$PROBLEMS" ]; then
 📋 **항목별 분석** (각 항목: 문제 → 원인 추정 → 서비스 영향 → 권고 조치)
 🔧 **즉시 복구 권고** (자동 복구 가능 항목 목록)
 
-마지막에 반드시 이 문장 추가: '자동 복구를 진행하려면 **복구 승인**이라고 입력해주세요.'
 2000자 이내로 작성해.
 
 점검 시각: $TIMESTAMP

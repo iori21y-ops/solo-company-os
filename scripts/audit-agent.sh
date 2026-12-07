@@ -97,7 +97,7 @@ check_silent "com.cadam.encar-crawler-v2" "$HOME/projects/cadam/collect/crawl/sc
 # A5. 하트비트 누락 — 당일 헬스체크 하트비트(heartbeat/ALL OK) 흔적 없음
 # ══════════════════════════════════════════════════════════════
 HC_LOG="$HOME/projects/_meta/logs/health-check.log"
-if [ "$HOUR" -ge 8 ]; then   # 헬스체크 07:00 이후에만 판정(감사 07:30이면 통과)
+if [ "$HOUR" -ge 7 ]; then   # 헬스체크는 07:00 실행 → 감사 07:30부터 판정 (HOUR>=7)
   if [ -f "$HC_LOG" ] && grep -q "^\[$TODAY" "$HC_LOG" 2>/dev/null; then
     if ! grep -E "^\[$TODAY.*(heartbeat sent|ALL OK)" "$HC_LOG" >/dev/null 2>&1; then
       add_finding "A5|high|health-check|당일 헬스체크 기록은 있으나 하트비트/ALL OK 신호 없음"
@@ -112,10 +112,11 @@ fi
 # ══════════════════════════════════════════════════════════════
 DR_LOG="$HOME/projects/cadam/logs/daily_report.log"
 if [ -f "$DR_LOG" ]; then
-  # daily_report.log 는 "요일 월 일 HH:MM:SS ... 전송 완료" 형식 → 오늘 발신 수 카운트
-  DR_CNT=$(grep "$(date '+%b %e')" "$DR_LOG" 2>/dev/null | grep -c "전송 완료"); DR_CNT=${DR_CNT:-0}
+  # daily_report.log 는 "요일 월 일 HH:MM:SS ... 전송 완료" 형식 → 어제 발신 수 카운트
+  # (일일 리포트는 08:05 실행, 감사는 07:30 → 당일분은 항상 0이라 어제분을 센다)
+  DR_CNT=$(grep "$(date -v-1d '+%b %e')" "$DR_LOG" 2>/dev/null | grep -c "전송 완료"); DR_CNT=${DR_CNT:-0}
   if [ "$DR_CNT" -gt "$A6_DUP_MAX" ]; then
-    add_finding "A6|low|daily-report|오늘 리포트 ${DR_CNT}회 발신(임계 ${A6_DUP_MAX} 초과) — 중복/수동재실행 의심"
+    add_finding "A6|low|daily-report|어제 리포트 ${DR_CNT}회 발신(임계 ${A6_DUP_MAX} 초과) — 중복/수동재실행 의심"
   fi
 fi
 
@@ -212,8 +213,8 @@ if [ "$DRY_RUN" = true ]; then
   printf '%s\n' "$SUMMARY"
   echo "----------------------------------------"
   echo
-  echo "[Linear 이슈 등록 대상(A1~A5)]"
-  printf '%s\n' "$FINDINGS" | grep -E '^A[1-5]\|' | awk -F'|' '{printf "  [감사 %s] %s — %s\n",$1,$3,$4}'
+  echo "[Linear 이슈 등록 대상(A1~A5, A10)]"
+  printf '%s\n' "$FINDINGS" | grep -E '^A([1-5]|10)\|' | awk -F'|' '{printf "  [감사 %s] %s — %s\n",$1,$3,$4}'
   echo
   echo "[검증] dry-run: 실발송·카드생성·상태기록 모두 생략됨"
   exit 0
@@ -236,10 +237,10 @@ import json, sys
 items = []
 for line in sys.stdin:
     p = line.rstrip("\n").split("|", 3)
-    if len(p) == 4 and p[0] in ("A1", "A2", "A3", "A4", "A5"):
+    if len(p) == 4 and p[0] in ("A1", "A2", "A3", "A4", "A5", "A10"):
         # REN-244 #13: one issue per job (p[2] = launchd label) — join an open job-tagged `data:` issue or a legacy `launchd:`/`audit:` one
         items.append({"key": f"audit:{p[0]}:{p[2]}", "job": p[2], "merge": True,
-                      "aliases": [f"launchd:{p[2]}"] + [f"audit:A{n}:{p[2]}" for n in range(1, 6)],
+                      "aliases": [f"launchd:{p[2]}"] + [f"audit:A{n}:{p[2]}" for n in (1, 2, 3, 4, 5, 10)],
                       "title": f"[감사 {p[0]}] {p[2]}",
                       "body": f"일일 감사(audit-agent.sh, 매일 07:30)에서 발견: {p[3]}"})
 print(json.dumps(items, ensure_ascii=False))

@@ -36,11 +36,13 @@ LOG="$STATE/backup.log"
 TODAY=$(date +%Y%m%d)
 MODE="${1:-auto}"   # auto | supabase | data | system | secrets | media | all
 
-mkdir -p "$STATE" "$SNAP" "$DEST"
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 notify() { source "$HOME/.cadam-secrets/notify_discord.sh" && notify_discord "$1"; }
 fail() { log "FAIL: $*"; notify "❌ iCloud 데이터 창고 백업 실패: $* (로그 $LOG)"; exit 1; }
 
+# _data is a symlink to the external SSD since 2026-12-05; if it is unmounted the link dangles (or points at an empty dir)
+mount | grep -q " on /Volumes/NVMe2T " || fail "외장 SSD(/Volumes/NVMe2T) 연결 끊김 — _data 백업 불가"
+mkdir -p "$STATE" "$SNAP" "$DEST"
 cd "$WH" || fail "창고 폴더 없음"
 [ -d "$DEST" ] || fail "iCloud 폴더 없음"
 LOCK="$STATE/.lock.d"   # mkdir is atomic; a lock older than 12h is treated as stale (crashed run)
@@ -132,7 +134,7 @@ run_system() {
   local M="$STATE/manifest"; find "$M" -type f -delete 2>/dev/null; mkdir -p "$M"
   brew bundle dump --file="$M/Brewfile" --force >/dev/null 2>&1 || brew list --versions > "$M/brew-list.txt" 2>/dev/null
   crontab -l > "$M/crontab.txt" 2>/dev/null
-  launchctl list | grep -E 'com\.(kim|cadam|solo|iori21y|blogengine|rentailor|user)' > "$M/launchctl-list.txt" 2>/dev/null
+  launchctl list | grep -E 'com\.(kim|cadam|solo|sololab|iori21y|blogengine|rentailor|importlease|user)' > "$M/launchctl-list.txt" 2>/dev/null
   npm ls -g --depth=0 > "$M/npm-global.txt" 2>/dev/null
   { sw_vers; python3 --version; node --version; } > "$M/versions.txt" 2>&1
   # python venvs -> requirements (venv folders themselves are not backed up)
