@@ -26,6 +26,14 @@
    - ERP 상태 화면(/health)은 내장 디스크만 표시 — 외장 SSD 줄 추가는 선택.
    - 알림 셸 경로(`notify_discord.sh`)는 HTTP 코드를 안 줘서 설정 오류도 재전송 큐에 쌓였다가 24시간 뒤 버려짐.
 
+## 12-07 오후 후속 처리 (사장님 "전부 ㅇ")
+- 1번: 12-08 07:10 이 세션으로 확인 알림 예약(send_later). 12-07 미리 확인 — 새 작업 2개 로드·정상, 10:30 gpu-off "no marker, skip"(설계대로), 04:10은 수정 전이라 옛 wakeonlan.
+- 2번 일부: GPU 서버 `GPU_MemLog` 끔(Disabled, gpu-run.js). 기록 D:\gpu-metrics\mem-log.csv(1.6MB·17,325줄) 보존. 워크플로 경로는 12-14 점검 때.
+- 3번 끝: wiki-chat plist → `_shared/bin/python3`(같은 3.9.6), 원본 백업 `_data/shared/backups/launchagents/20261207/`, 재로드·200 응답 확인.
+- 4번 끝(미push): content-engine 645db11 — nr_draft(wp 대기·종합뉴스·가이드)·deep_weekly(사전 확인+자식 출력 표시) 쿨다운 시 건너뜀. 남은 빈틈: number_block.web_vouch가 쿨다운도 "검색 실패"로 삼킴, 종합뉴스 여러 편 중 뒤 편이 쿨다운이면 자동 재시도 안 됨, deep 자식 출력에 쿨다운 문구가 실제로 찍히는지 미확인.
+- 5번: batch4.yaml 옛 항목 삭제(cadam 커밋), notify.py는 스크립트 stderr의 HTTP 코드로 000·429·5xx만 재전송 큐(_shared 커밋), ERP /health 외장 SSD 줄(cadam-erp 830a9d8) — **ERP 반영(`sh scripts/deploy.sh`)은 자동 안전 검사가 막아 사장님 직접**.
+- push 대기: content-engine 645db11 · cadam(batch4) · cadam-erp 830a9d8 · _shared(notify, 마무리 때).
+
 ## 결정 끝난 것 (다시 묻지 않기)
 - 옛 `cadam/collect/telegram_clipper/` 폴더: 옛 토큰 `.env`가 있어 AI가 옮길 수 없음 → 그대로 둠(지우려면 사장님 직접). 인프라 지도는 이 폴더를 무시.
 - `cadam/docs/ISSUES.md` 남은 열린 이슈 6건: 옛 기록으로 둠. 지금 이슈는 Linear(REN).
