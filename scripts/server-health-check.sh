@@ -15,7 +15,7 @@ if [ "$DISK_USAGE" -ge 90 ]; then
 fi
 
 # --- 1-2. 외장 SSD (/Volumes/NVMe2T) — _data 심볼릭 링크 대상 (2026-12-05~) ---
-if ! mount | grep -q " on /Volumes/NVMe2T "; then
+if ! /sbin/mount | grep -q " on /Volumes/NVMe2T "; then
   PROBLEMS="${PROBLEMS}🔴 외장 SSD(/Volumes/NVMe2T) 연결 끊김 — 데이터 창고(_data) 전체 멈춤\n　→ 케이블·마운트 확인\n"
 else
   EXT_USAGE=$(df -H /Volumes/NVMe2T | awk 'NR==2 {gsub(/%/,""); print $5}')
