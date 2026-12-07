@@ -38,6 +38,15 @@ PATH_RE = re.compile(r"(?:~|/Users/kim)/projects/[^\s`'\"|)<>,;*{}\]]+")
 LABEL_RE = re.compile(r"com\.[a-z0-9]+\.[A-Za-z0-9_.-]+")
 
 
+def safe_read(f: Path) -> str | None:
+    """Read a text file; on PermissionError/OSError (e.g. iCloud-protected paths) warn on stderr and return None."""
+    try:
+        return f.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:  # PermissionError is a subclass
+        print(f"[doc_audit] skipped unreadable: {f} ({e})", file=sys.stderr)
+        return None
+
+
 def load_registry() -> dict:
     import yaml
     return yaml.safe_load(REGISTRY.read_text(encoding="utf-8"))
@@ -87,7 +96,10 @@ def live_lines(f: Path) -> list[tuple[int, str]]:
     """(line number, text) of lines that describe the current system.
     Skips: a whole file whose first 20 lines carry a '> … 폐기/기록용' banner, and a section whose heading is
     followed within 3 lines by such a banner (until the next heading of the same or higher level)."""
-    lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+    text = safe_read(f)
+    if text is None:
+        return []
+    lines = text.splitlines()
     if any(BANNER_RE.match(l) for l in lines[:20]) and not any(HEAD_RE.match(l) and len(HEAD_RE.match(l).group(1)) >= 2 for l in lines[:3]):
         if any(BANNER_RE.match(l) for l in lines[:8]):
             return []
@@ -191,7 +203,10 @@ def check_status(files, reg) -> list[dict]:
         return []
     out = []
     for f in files:
-        for i, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        text = safe_read(f)
+        if text is None:
+            continue
+        for i, line in enumerate(text.splitlines(), 1):
             labels = [l.rstrip(".") for l in LABEL_RE.findall(line)]
             labels = [l[:-6] if l.endswith(".plist") else l for l in labels]
             if not labels:
@@ -225,9 +240,8 @@ def check_code(reg) -> list[dict]:
     markers = reg.get("code_markers", [])
     out = []
     for f in code_files(reg):
-        try:
-            text = f.read_text(encoding="utf-8", errors="replace")
-        except OSError:
+        text = safe_read(f)
+        if text is None:
             continue
         for i, line in enumerate(text.splitlines(), 1):
             if len(line) > 400 or any(m in line for m in markers):
