@@ -7,6 +7,7 @@ what is already installed. Read-only: prints a Markdown inventory.
 Usage: inventory.py <folder>
 """
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -43,6 +44,27 @@ def hooks_of(settings):
                 cmd = (x.get("command") or x.get("prompt") or "")[:100]
                 rows.append(f"{ev} [{h.get('matcher') or '*'}] {cmd}")
     return rows
+
+
+RISKY_RE = re.compile(r"git push|^Bash\(git:\*\)|apply_migration|execute_sql|deploy|restart|"
+                      r"kickstart|bootout|launchctl load|update_firewall|vercel --prod|rm -")
+SECRET_RE = re.compile(r"bot\d{6,}:[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{20,}|([A-Za-z0-9]{4} ){5}[A-Za-z0-9]{4}"
+                       r"|-u [^ ]+:[^ ]{6,}|Authorization|(?i:password|token|secret|apikey|api_key)[=: ]+\S{8,}")
+SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", ".next", "__pycache__"}
+
+
+def sub_claude_dirs(folder, max_depth=4):
+    """Find .claude dirs below the folder (not the folder's own)."""
+    out = []
+    for root, dirs, _ in os.walk(folder):
+        depth = Path(root).relative_to(folder).parts
+        if len(depth) >= max_depth:
+            dirs[:] = []
+            continue
+        if ".claude" in dirs and Path(root) != folder:
+            out.append(Path(root) / ".claude")
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+    return sorted(out)
 
 
 def section(title, items):
@@ -83,6 +105,44 @@ def main():
         s = load_json(folder / ".claude" / name) or {}
         deny += [f"{name}: {d}" for d in (s.get("permissions") or {}).get("deny") or []]
     section("막아 둔 명령 (permissions.deny)", deny)
+
+    # Risky auto-allows and secrets stored in allow rules (added 2026-12-08:
+    # earlier inventory only showed deny and missed git push / migration allows).
+    files = [("전역", HOME / ".claude/settings.json")]
+    for name in ("settings.json", "settings.local.json"):
+        files.append(("이 폴더", folder / ".claude" / name))
+    for sub in sub_claude_dirs(folder):
+        for name in ("settings.json", "settings.local.json"):
+            files.append((f"하위 {sub.parent.relative_to(folder)}", sub / name))
+    risky, secrets, modes = [], [], []
+    for label, p in files:
+        s = load_json(p)
+        if not s:
+            continue
+        perms = s.get("permissions") or {}
+        if perms.get("defaultMode"):
+            modes.append(f"{label} {p.name}: defaultMode={perms['defaultMode']}")
+        for a in perms.get("allow") or []:
+            if SECRET_RE.search(a):
+                secrets.append(f"{label} {p.name}: 비밀값 의심 1줄 (값 미출력)")
+            elif RISKY_RE.search(a):
+                risky.append(f"{label} {p.name}: {a[:90]}")
+    section("권한 모드 (defaultMode)", modes)
+    section("⚠ 승인 대상인데 자동 허용된 것 (permissions.allow)", risky)
+    section("⚠ 허용 목록에 저장된 비밀값 의심", secrets)
+    section("하위 폴더 .claude (그 폴더에서 시작한 세션에만 적용 — 자동 작업 cwd 확인)",
+            [str(d.relative_to(folder)) for d in sub_claude_dirs(folder)])
+
+    agents = folder / "AGENTS.md"
+    claude_md = folder / "CLAUDE.md"
+    if agents.exists():
+        same = (agents.resolve() == claude_md.resolve()) or (
+            claude_md.exists() and agents.read_text(errors="ignore") == claude_md.read_text(errors="ignore"))
+        ag = [f"AGENTS.md 있음 — CLAUDE.md와 {'같음' if same else '다름(확인 필요)'}",
+              ".claude 훅·deny는 Antigravity 세션에는 안 걸림 → 양쪽 방어 필요 항목은 [AGY 별도 확인] 표시"]
+    else:
+        ag = ["AGENTS.md 없음"]
+    section("Antigravity 참고", ag)
 
     plugins = g.get("enabledPlugins") or {}
     section("플러그인", [f"{k} — {'켜짐' if v else '꺼짐'}" for k, v in plugins.items()])
