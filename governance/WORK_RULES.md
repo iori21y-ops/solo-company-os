@@ -92,8 +92,8 @@
 > 모바일 주 제어 창구: **Paseo** (맥미니의 Claude Code와 Antigravity를 한 앱에서 제어·조언(`paseo-advisor`)·인계(`paseo-handoff`)).
 
 1. **도구별 역할 분담**
-   - **Claude Code (본사 집도의)**: 정밀 코드 수정, 운영 DB 쓰기·마이그레이션, 실제 배포(`cadam-web` push 등), launchd 등록·재시작, 기존 `claude -p` 자동화 유지보수, 최종 통합 검수.
-   - **Antigravity (참모·감사관·병렬 일꾼 — 옛 GPT 대체)**: 전체 인프라·보안 감사 및 세컨드 오피니언, 긴 문서·로그·약관·위키 대량 분석, 화면·이미지·쇼츠 시각 검수 및 `ego-browser` 웹 조사, Claude Code가 작업 중이지 않은 다른 저장소 병렬 작업.
+   - **Claude Code (본사 집도의 · 제작자)**: 정밀 코드 수정, 운영 DB 쓰기·마이그레이션, 실제 배포(`cadam-web` push 등), launchd 등록·재시작, `claude -p` 글 초안 작성, 쇼츠·롱폼 화면 코드 구현, 워드프레스(`wp`) 글의 4겹 백지 심판 B 1순위(`Sonnet`), 최종 통합 검수.
+   - **Antigravity (독립 감독관 · 참모 · 비상 백업 — 옛 GPT/Codex 대체)**: 워드프레스 글 발행 전 1차 검수(`Neon`), 안전망 4겹 백지 심판 B 1순위(`Neon`, WP 글은 2순위), 폰(`:3199`) 미디어 감독관 시각 검수(`Neon`), GPU 이미지·영상 프롬프트 작성(`Neon`)·한→영 번역(`Hydrogen`), Claude 사용 한도 초과 시 자동 비상 백업(`Neon`), 전체 인프라·보안 감사 및 세컨드 오피니언, `ego-browser` 웹 조사, 다른 저장소 병렬 작업.
 2. **Antigravity 모델 설정 기준** (Gemini 4 계열이 할당량 통을 공유하며, Carbon 1회 호출에 약 5%p 소모 실측)
    - **평소 기본값 (75%) = `Gemini 4 Neon (Medium)`** (복잡하면 `High`): 일상 병렬 코딩·문서·블로그·쇼츠·일반 조사 고정값.
    - **가벼운 작업 (15%) = `Gemini 4 Hydrogen (Medium)`**: 빠른 파일·상태 조회, 정해진 단순 반복 수정, 할당량 절약 시.
