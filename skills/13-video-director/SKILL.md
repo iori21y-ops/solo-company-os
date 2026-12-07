@@ -52,5 +52,6 @@ type: workflow
 
 ## 5. 끝나면
 - 완성본을 감독관 검수에 접수: `node ~/projects/cadam/services/gpu-agent/scripts/critic-submit.js --source chat --title "<제목>" <완성본.mp4>` (GPU 작업은 자동으로 들어가므로 따로 접수하지 않는다). 받은 키를 보고에 적는다.
+  - 장면표가 있는 작품(롱폼·데이터 화면)은 설계 대조를 붙인다: `--design-scenes <scenes-vN.md> --design-html <장면 html>…` (+ 있으면 `--design-numbers <숫자 원본.json>`, `--design-data`는 넘기지 않음). 장면표 숫자가 화면에서 안 보이면 심각도 9로 고침 판정(사장님 12-07). 상세 `content-engine/video/CLAUDE.md` 롱폼 규칙.
 - 교훈 문서에 새로 배운 것 추가, 메모리 `project_gpu_studio`에 진행 기록.
 - 코드는 데이터 창고(`_data`)에 두지 않는다 → `gpu-agent/scripts/directing/`.
