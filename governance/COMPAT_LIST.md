@@ -14,7 +14,7 @@
 
 | 사본 | 원본 | 내용 | 하나로 합치는 방법 | 기한 |
 |---|---|---|---|---|
-| `content-engine/brands/rentailor/video/uploader.py`·`brands/football/video/publish.py`·`upload_all.py` | `content-engine/video/pipeline/youtube.py` | 유튜브 업로드·썸네일·댓글·공개 범위 (토큰 파일 경로는 `video/pipeline/common._cred`) | 실제 게시 없이는 검증할 수 없고 두 쇼츠 라인 모두 보류 중 → 쇼츠 과정 재설계 때 `engine/`으로 하나로. 2026-12-06 실측 업로드 코드 6곳(위 3개 + `video/longform/lf1-lease-rent-loan/reupload_with_signature.py`·`football-blog/football/content/video.py`·원본), 공개 시 `register_site_clip`·`naver_add_short`가 원본에 붙어 있음 — 새 세션 인계문 `cadam/docs/decisions/2026-12-06-shorts-upload-handoff.md` | 쇼츠 재설계 때 |
+| `football-blog/football/content/video.py` (해외파 옛 업로더, 5개 파일이 import) | `content-engine/video/pipeline/youtube.py` | 유튜브 업로드 | 2026-12-07 세션 C: 렌테일러 업로더는 하나로 합침(데이터 쇼츠 `uploader.py`는 `youtube.py` 공용 핵심만 부름, 엔진 쪽 해외파 `publish.py`·`upload_all.py`는 `_archive/2026-12-07/`로, LF1 재업로드는 '끝난 일회용' 표시). 남은 것은 운영 보류 중인 football-blog 사본 하나 — 해외파 리포 정리 때 함께 | 해외파 정리 때 |
 
 ## C. 아직 규칙을 어기는 곳 (다른 프로젝트 코드를 직접 불러 씀)
 
