@@ -74,6 +74,24 @@ check_false_success(){
 }
 BK="$HOME/projects/_data/rentailor/backups/auto/$TODAY"   # data warehouse (was cadam/backups)
 check_false_success "backup-cadam" "$HOME/projects/_data/rentailor/backups/auto/backup.log" "백업 완료|백업 성공" "$BK"
+# 2026-12-07: guardrail jobs always exit 0 by design so they never block publishing; catch silent failures/crashes via A2.
+GR_DIR="$HOME/projects/_data/rentailor/work/guardrail-test"
+if [ "$HOUR" -ge 7 ]; then
+  check_false_success "com.cadam.guardrail-report" "$HOME/projects/cadam/logs/guardrail-report.log" "wrote " "$GR_DIR/go_live_report.md"
+  check_false_success "com.cadam.guardrail-board" "$HOME/projects/cadam/logs/guardrail-board.log" "^sent$" "$GR_DIR/board_latest.md"
+  if [ -f "$HOME/projects/cadam/logs/guardrail-board.log" ] && tail -40 "$HOME/projects/cadam/logs/guardrail-board.log" 2>/dev/null | grep -F -e "$(LC_ALL=C date '+%a %b %e')" -e "$TODAY" -e "send FAILED" -e "[guardrail_board] crashed:" | grep -Eq "send FAILED|\[guardrail_board\] crashed:"; then
+    if ! is_today "$GR_DIR/board_latest.md" || tail -5 "$HOME/projects/cadam/logs/guardrail-board.log" 2>/dev/null | grep -Eq "send FAILED|\[guardrail_board\] crashed:"; then
+      add_finding "A2|high|com.cadam.guardrail-board|안전망 결재판 디스코드 발송 실패 또는 예외 종료 흔적(exit 0으로 가려짐)"
+    fi
+  fi
+fi
+if [ -f "$GR_DIR/shadow/$TODAY.jsonl" ]; then
+  for gr_item in "guardrail_board:run" "judge_b:run"; do
+    if grep -Fq "\"item\": \"$gr_item\"" "$GR_DIR/shadow/$TODAY.jsonl" 2>/dev/null; then
+      add_finding "A2|high|com.cadam.${gr_item%:run}|오늘 안전망 작업($gr_item) 자체 실행 예외(unverified) 기록됨 — 로그 확인 필요"
+    fi
+  done
+fi
 # 주의(v1 한계): secondbrain.ingest 는 "처리할 파일 없음"도 정상 완료라 산출물 mtime 기준선이 불안정.
 #   → ingest 는 A2에서 제외하고, "아예 안 돌았는지"는 A4(로그 정지)가 대신 커버한다. (성공기준선은 v2 과제)
 

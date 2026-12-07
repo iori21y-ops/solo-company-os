@@ -75,9 +75,9 @@
 | DOCS_RULES.md | 문서 원본·노션·세션 종료·위키·구조 변경 후 문서 정리 | 2026-11-13 | active |
 | FOLDER_RULES.md | 폴더·저장 위치 | v1.7, 2026-11-13 | active |
 | DATA_RULES.md | 데이터 창고 기준 | v1.0, 2026-11-13 (사장님 확정) | active |
-| DISCORD_CHANNELS.md | 디스코드 채널 지도·봇 | 2026-11-13 | active |
+| DISCORD_CHANNELS.md | 디스코드 채널 지도·봇 | 2026-12-07 | active |
 | COMPAT_LIST.md | 임시 연결·사본·남은 위반 목록 | 2026-11-13 | active |
-| doc_registry.yaml | 문서 점검 설정 (실행 `python3 ~/projects/_meta/scripts/doc_audit.py`) | 2026-11-13 | active |
+| doc_registry.yaml | 문서 점검 설정 (실행 `python3 ~/projects/_meta/scripts/doc_audit.py`) | 2026-12-07 | active |
 
 > ⚠️ 폐기 — 기록용: 에이전트 결재·보고 규정 `REG-001`·합의메모·에이전트 학습 볼트(`_meta/agents`)는 결재 에이전트 체계 폐지(2026-11-13)로 `_meta/_trash/20261113_agent-system/`에 보관했다가 같은 날 사장님 결정으로 비움(삭제됨). 지금 규칙이 아니다.
 

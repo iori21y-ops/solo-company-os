@@ -156,13 +156,31 @@ def check_missing_paths(files, reg) -> list[dict]:
 
 def check_plists(reg) -> list[dict]:
     out = []
+    unloaded_ok = set(reg.get("plist_unloaded_ok") or [])
     for d in reg.get("plist_copies", []):
-        for f in sorted(glob.glob(os.path.join(expand(d), "*.plist"))):
-            real = AGENTS / os.path.basename(f)
-            if not real.exists():
+        pat = expand(d)
+        if not pat.endswith(".plist"):
+            pat = os.path.join(pat, "*.plist")
+        for f in sorted(glob.glob(pat)):
+            base = os.path.basename(f)
+            real = AGENTS / base
+            try:
+                exists = real.exists()
+            except OSError as e:
+                print(f"[doc_audit] skipped unreadable LaunchAgent: {real} ({e})", file=sys.stderr)
+                continue
+            if not exists:
+                if base in unloaded_ok or base[:-6] in unloaded_ok:
+                    continue
                 out.append({"file": short(f), "line": 0, "text": "", "why": "LaunchAgents에 원본 없음 (설치 안 된 사본이거나 폐기된 작업)"})
-            elif Path(f).read_bytes() != real.read_bytes():
-                out.append({"file": short(f), "line": 0, "text": "", "why": f"원본({short(real)})과 내용이 다름"})
+            else:
+                try:
+                    same = Path(f).read_bytes() == real.read_bytes()
+                except OSError as e:
+                    print(f"[doc_audit] skipped unreadable plist bytes: {real} ({e})", file=sys.stderr)
+                    continue
+                if not same:
+                    out.append({"file": short(f), "line": 0, "text": "", "why": f"원본({short(real)})과 내용이 다름"})
     return out
 
 
@@ -176,7 +194,12 @@ def check_launchers() -> list[dict]:
     the process to another shim (e.g. /usr/bin/git, no Full Disk Access) and deny it (2026-12-06).
     Fix: _meta/scripts/launchd_sh_wrap.py --apply --reload (wraps in /bin/sh)."""
     out = []
-    for f in sorted(AGENTS.glob("*.plist")):
+    try:
+        plist_files = sorted(AGENTS.glob("*.plist"))
+    except OSError as e:
+        print(f"[doc_audit] skipped unreadable LaunchAgents dir: {AGENTS} ({e})", file=sys.stderr)
+        return out
+    for f in plist_files:
         try:
             args = plistlib.loads(f.read_bytes()).get("ProgramArguments") or []
         except Exception:

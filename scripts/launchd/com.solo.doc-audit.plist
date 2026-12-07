@@ -8,20 +8,20 @@
 	<array>
 		<string>/bin/zsh</string>
 		<string>-c</string>
-		<string>/usr/bin/python3 /Users/kim/projects/_meta/scripts/doc_audit.py --linear</string>
+		<string>/Users/kim/projects/_shared/bin/python3 /Users/kim/projects/_meta/scripts/doc_audit.py --linear</string>
 	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/kim/projects/_meta/logs/doc_audit.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/kim/projects/_meta/logs/doc_audit.log</string>
 	<key>StartCalendarInterval</key>
 	<dict>
-		<key>Weekday</key>
-		<integer>1</integer>
 		<key>Hour</key>
 		<integer>9</integer>
 		<key>Minute</key>
 		<integer>5</integer>
+		<key>Weekday</key>
+		<integer>1</integer>
 	</dict>
-	<key>StandardOutPath</key>
-	<string>/Users/kim/projects/_meta/logs/doc_audit.log</string>
-	<key>StandardErrorPath</key>
-	<string>/Users/kim/projects/_meta/logs/doc_audit.log</string>
 </dict>
 </plist>

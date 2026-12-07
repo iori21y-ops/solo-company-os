@@ -80,9 +80,9 @@ if [ "$HTTP_CODE" != "200" ]; then
 fi
 
 # --- 13. 로그 파일 크기 (100MB 이상 경고) ---
-LARGE_LOGS=$(find "$HOME/projects/_meta" "$HOME/projects/cadam/logs" "$HOME/projects/content-engine/logs" -name "*.log" -size +100M 2>/dev/null)
+LARGE_LOGS=$(find "$HOME/projects/_meta" "$HOME/projects/cadam/logs" "$HOME/projects/cadam/services/gpu-agent/logs" "$HOME/projects/content-engine/logs" "$HOME/projects/content-engine/video/logs" -name "*.log" -size +100M 2>/dev/null)
 if [ -n "$LARGE_LOGS" ]; then
-  PROBLEMS="${PROBLEMS}🟡 100MB 초과 로그 파일 발견\n　→ 확인: find ~/projects/_meta ~/projects/cadam/logs ~/projects/content-engine/logs -name '*.log' -size +100M\n"
+  PROBLEMS="${PROBLEMS}🟡 100MB 초과 로그 파일 발견\n　→ 확인: find ~/projects/_meta ~/projects/cadam/logs ~/projects/cadam/services/gpu-agent/logs ~/projects/content-engine/logs ~/projects/content-engine/video/logs -name '*.log' -size +100M\n"
 fi
 
 # --- 결과 처리 ---
