@@ -1,7 +1,7 @@
 # 일하는 방식 (WORK_RULES)
 
 > 무엇을 정하는 파일: 사장님과 소통하는 법, 추측 금지, 완료 보고, 동시 세션, 세션 관리, Linear 기록, 비용, 실행 환경.
-> 마지막 갱신: 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
+> 마지막 갱신: 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
 
 ## 1. 소통 (사장님 결정 7, 2026-11-11)
 - 사장님은 비개발자 — **한국어**로, 간결하게. 전문 용어는 괄호 안에 쉬운 설명.
@@ -117,6 +117,10 @@
      - 일꾼은 `git push`·배포·DB 쓰기·서비스 재시작·파일 삭제를 하지 않는다 → 메인 세션이 사장님 승인을 받아 직접 한다.
      - 일꾼이 "완료"라고 해도 메인 세션이 바뀐 내용(`git diff`)과 실행 결과를 **직접 확인(검수)**한 뒤 보고한다. 문제가 있으면 다시 맡기거나 직접 고친다.
      - 완료 보고에 **"누구(어떤 모델 등급)에게 맡겼는지" 한 줄**을 넣는다 (예: `모델 분담: 조회 finder(flash_lite), 수정 worker(flash), 계획·검수 메인`).
+
+4. **Antigravity 규칙 자동 생성·메모리 공유 (2026-12-08)**
+   - Antigravity 규칙(`~/.gemini/config/plugins/solo-company-settings/rules/claude.md`)과 `~/AGENTS.md`는 매일 04:40 `_meta/scripts/sync_agent_rules.py`가 `~/.claude/CLAUDE.md` + `_meta/scripts/agent_rules/antigravity_head.md`로 자동 생성한다. **생성된 파일이 아니라 원본 두 파일을 고친다.** 바뀌기 전 파일은 `_data/shared/backups/agent-rules/`에 10개까지 보관.
+   - Claude Code와 Antigravity는 메모리 폴더 `~/.claude/projects/<폴더>/memory/`를 함께 읽고 쓴다(2026-12-08 사장님 결정). Antigravity가 쓴 메모는 머리말에 `metadata.author: antigravity`로 구분.
 
 ## 8. 실행 환경
 | 어디 | 무엇으로 실행 |
