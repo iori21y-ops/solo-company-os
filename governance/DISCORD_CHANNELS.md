@@ -40,7 +40,7 @@
 | ④ 기록만 | 🚀 올리는 중(→ 카드에 🚀 반응), 수리 카드 "변경 없음" 개별 결과, 같은 DB 장애로 생기는 연쇄 오류 | 로그(`cadam/logs/suppressed_alerts.log` 등) |
 - **밤 무음:** KST 00:00~06:59에는 모든 알림이 무음. 첫 글자가 🚨(ERP는 🔴도)인 것만 울린다. 공용 발송 코드 전부에 적용: `solo_common.alert_policy`(→ `discord_client.send`·`notify.send`·`discord_retry` 재발송), `~/.cadam-secrets/notify_discord.sh`, `cadam/collect/lib/notify.py`, ERP `monitoring/discord.ts`, 사이트 `cadam-web/src/lib/opsAlert.ts`. **밤에도 울려야 하는 알림은 🚨로 시작하게 쓴다.** 미적용: `vehicle_actions.dsend`·gpu-agent·네이버 발행 서버 자체 발송(직접 호출).
 - **DB 장애 묶기:** Supabase 접속 오류가 나면 첫 알림 1건만 보내고 1시간 동안 같은 종류 오류는 `suppressed_alerts.log`에만 남긴다(`alert_policy.db_outage_gate`).
-- **깜빡임 방지:** 네이버 발행 서버 감시는 발행 중(post-blog-ego.js 실행 중)이면 "바쁨"으로 보고, 연속 2번(30분 간격) 응답 없을 때만 알린다 — 12-03~10 '응답 없음' 8건 중 확인한 7건이 발행 중 오판이었음. ERP 디스크 경고는 75%에 울리고 72% 아래로 내려가야 풀린다.
+- **깜빡임 방지:** 네이버 발행 서버 감시는 발행 중(post-blog-ego.js 실행 중)이면 "바쁨"으로 보고, 연속 2번(30분 간격) 응답 없을 때만 알린다 — 12-03~10 '응답 없음' 8건 모두 발행 중 오판이었음. ERP 디스크 경고는 75%에 울리고 72% 아래로 내려가야 풀린다.
 - **수리 카드:** 3시간 뒤 자동 처리 결과는 카드마다 보내지 않고 한 주기 요약 1건(실패가 있을 때만 소리).
 - 제안만(미결정): 자동 처리량 급증 시 자동화 일시 정지(안전 브레이크), 안전망 결재판 시험 표시 종료.
 - 전후 비교: `_data/shared/work/notify-audit-20261210/count_alerts.py` (지난 7일 채널별 건수·밤 건수 집계, 읽기 전용).
