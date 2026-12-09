@@ -117,11 +117,17 @@ $(echo -e "$PROBLEMS")"
 
   ANALYSIS=$(printf '%s' "$PROMPT" | PYTHONPATH="$HOME/projects/_shared" /usr/bin/python3 -B -m solo_common.claude | sed 's/\x1b\[[0-9;]*m//g')
 
-  # 5) 분석 결과 디스코드 전송
+  # 5) 분석 결과 디스코드 전송 (2026-12-10: Claude 한도·토큰 오류로 ANALYSIS가 비어도 원시 점검 결과를 반드시 즉시 전송)
+  if [ -n "$ANALYSIS" ]; then
+    MSG_BODY="$ANALYSIS"
+  else
+    MSG_BODY=$(printf "🚨 **[서버 자동점검] 문제 감지 (%s)**\n_(Claude 요약 호출 실패 — 원시 점검 결과를 그대로 보고합니다)_\n\n%b" "$TIMESTAMP" "$PROBLEMS")
+  fi
+
   SENT=false
-  if [ -n "$ANALYSIS" ] && [ -n "$BOT_TOKEN" ] && [ -n "$CHANNEL_ID" ]; then
+  if [ -n "$MSG_BODY" ] && [ -n "$BOT_TOKEN" ] && [ -n "$CHANNEL_ID" ]; then
     TMPFILE=$(mktemp)
-    echo "$ANALYSIS" > "$TMPFILE"
+    printf '%s\n' "$MSG_BODY" > "$TMPFILE"
     PAYLOAD=$(TMPFILE="$TMPFILE" python3 << 'PYEOF'
 import json, os
 with open(os.environ["TMPFILE"]) as f:
@@ -139,6 +145,9 @@ PYEOF
         "https://discord.com/api/v10/channels/$CHANNEL_ID/messages")
       [ "$HTTP" = "200" ] && SENT=true
     fi
+  fi
+  if [ "$SENT" = "false" ] && [ -f "$HOME/.cadam-secrets/notify_discord.sh" ]; then
+    ( source "$HOME/.cadam-secrets/notify_discord.sh" && notify_discord "$MSG_BODY" ) && SENT=true || true
   fi
 
   # 6) 웹훅 fallback 제거 (2026-07-12) — 평문 웹훅 URL 폐기, 디스코드 봇 API로 단일화

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.solo.weekly-hygiene</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>exec /Users/kim/projects/_shared/bin/python3 "$@"</string>
+		<string>sh</string>
+		<string>/Users/kim/projects/_meta/scripts/weekly_hygiene.py</string>
+		<string>--report</string>
+	</array>
+	<key>RunAtLoad</key>
+	<false/>
+	<key>StandardErrorPath</key>
+	<string>/Users/kim/projects/_meta/logs/weekly_hygiene.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/kim/projects/_meta/logs/weekly_hygiene.log</string>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>9</integer>
+		<key>Minute</key>
+		<integer>15</integer>
+		<key>Weekday</key>
+		<integer>1</integer>
+	</dict>
+	<key>WorkingDirectory</key>
+	<string>/Users/kim/projects/_meta/scripts</string>
+</dict>
+</plist>
