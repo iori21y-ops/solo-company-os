@@ -15,7 +15,7 @@
 ## 카테고리 구성
 | 카테고리 | 채널 | 무엇이 오나 |
 |---|---|---|
-| 📁 렌테일러 | #콘텐츠기획 | 글감 후보(B코드)·크롤러/큐레이터 결과(시작 알림 없음, 2026-11-16)·발행 (content-engine rentailor; 안전망 스위치 `naver.on` 켜지면 트래커는 판정 완료 후 3시간 취소 유예 카드 1장만, `wp.on` 켜지면 안전망 보류 소식·팁만 승인 카드 발송), GPU 이미지·감독관 검수 알림(`cadam/services/gpu-agent`, 00~07시 야간 쇼츠 작업 중엔 무음 `flags: 4096`) |
+| 📁 렌테일러 | #콘텐츠기획 | 글감 후보(B코드)·크롤러/큐레이터 결과(시작 알림 없음, 2026-11-16)·발행 (content-engine rentailor; 안전망 스위치 `naver.on` 켜지면 트래커는 판정 완료 후 3시간 취소 유예 카드 1장만, `wp.on` 켜지면 안전망 보류 소식·팁만 승인 카드 발송), GPU 이미지·감독관 검수 알림(`cadam/services/gpu-agent`; 2026-12-10부터 검수 알림은 항상 무음 카드 `flags: 4096`, 대화 세션이 넣은 검수(`source: chat`)는 디스코드로 안 보내고 폰 검수 화면에만) |
 | | #데이터 | 키워드 스캔(keyword-scan), 수집기 알림(가격표 대조·가격·옵션·색상 변경·렌트료 반영(`data.on` 켜지면 당일 새 이웃 비교 보류 차종 제외 반영)·사진 확인표·보험등급 분기 후보·데이터 점검·수집기 실패 — `cadam/collect/lib/notify.py` 한 곳을 거침), 엔카 시세·RSS· **세컨드 브레인 파이프라인 전부**(야간 인제스트 실패·GitHub 백업 실패·06:15 감시 `pipeline_watch.py`·위키 입력 sync·RSS/여신협회/KRCA 수집 — 성공 알림 없음) |
 | | #마케팅 | 주간 유입 분석, 검색 문구 실험(S코드) |
 | | #상담 (1570612529640640512) | 🆕 새 상담 알림 R-#### (Spidey Bot 웹훅, ERP) + 상담 독촉 리마인더(09~21시) |
@@ -38,7 +38,7 @@
 | ② 무음 카드 | 3시간 취소 유예 카드, 사장님 행동 메아리(📱 승인·👌 통과·🗑️ 버림), 발행 대기(⏳), 작성 중, 발행 완료, 수집·배포 완료(크롤링·엔카·차즘·차량 데이터·렌탈료), 회복, 수리 카드 결과 요약(실패 없을 때) | `flags: 4096`(보이지만 폰이 안 울림) |
 | ③ 리포트만 | 정상 결과(서버 점검·감사·백업·iCloud·**Supabase 로그 사용량**) | `cadam/logs/nightly_ok_<이름>.txt` → 08:05 일일 리포트 "🌙 야간 작업" 칸 |
 | ④ 기록만 | 🚀 올리는 중(→ 카드에 🚀 반응), 수리 카드 "변경 없음" 개별 결과, 같은 DB 장애로 생기는 연쇄 오류 | 로그(`cadam/logs/suppressed_alerts.log` 등) |
-- **밤 무음:** KST 00:00~06:59에는 모든 알림이 무음. 첫 글자가 🚨(ERP는 🔴도)인 것만 울린다. 공용 발송 코드 전부에 적용: `solo_common.alert_policy`(→ `discord_client.send`·`notify.send`·`discord_retry` 재발송), `~/.cadam-secrets/notify_discord.sh`, `cadam/collect/lib/notify.py`, ERP `monitoring/discord.ts`. **밤에도 울려야 하는 알림은 🚨로 시작하게 쓴다.** 미적용: `vehicle_actions.dsend`·gpu-agent·네이버 발행 서버 자체 발송(직접 호출).
+- **밤 무음:** KST 00:00~06:59에는 모든 알림이 무음. 첫 글자가 🚨(ERP는 🔴도)인 것만 울린다. 공용 발송 코드 전부에 적용: `solo_common.alert_policy`(→ `discord_client.send`·`notify.send`·`discord_retry` 재발송), `~/.cadam-secrets/notify_discord.sh`, `cadam/collect/lib/notify.py`, ERP `monitoring/discord.ts`. **밤에도 울려야 하는 알림은 🚨로 시작하게 쓴다.** 미적용: `vehicle_actions.dsend`·gpu-agent(감독관 검수 알림만 12-10 무음 적용, 나머지 GPU 알림은 미적용)·네이버 발행 서버 자체 발송(직접 호출).
 - **DB 장애 묶기:** Supabase 접속 오류가 나면 첫 알림 1건만 보내고 1시간 동안 같은 종류 오류는 `suppressed_alerts.log`에만 남긴다(`alert_policy.db_outage_gate`).
 - **깜빡임 방지:** 네이버 발행 서버 감시는 발행 중(post-blog-ego.js 실행 중)이면 "바쁨"으로 보고, 연속 2번(30분 간격) 응답 없을 때만 알린다 — 12-03~10 '응답 없음' 8건 모두 발행 중 오판이었음. ERP 디스크 경고는 75%에 울리고 72% 아래로 내려가야 풀린다.
 - **수리 카드:** 3시간 뒤 자동 처리 결과는 카드마다 보내지 않고 한 주기 요약 1건(실패가 있을 때만 소리).
