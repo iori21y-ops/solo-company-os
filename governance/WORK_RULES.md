@@ -1,7 +1,7 @@
 # 일하는 방식 (WORK_RULES)
 
 > 무엇을 정하는 파일: 사장님과 소통하는 법, 추측 금지, 완료 보고, 동시 세션, 세션 관리, Linear 기록, 비용, 실행 환경.
-> 마지막 갱신: 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
+> 마지막 갱신: 2026-12-10 (§7.2 클로드↔안티 교차 의견 기본 모델 Neon/Opus Medium, 명시 시 Carbon/Fable Medium) · 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
 
 ## 1. 소통 (사장님 결정 7, 2026-11-11)
 - 사장님은 비개발자 — **한국어**로, 간결하게. 전문 용어는 괄호 안에 쉬운 설명.
@@ -97,7 +97,10 @@
 2. **Antigravity 모델 설정 기준** (Gemini 4 계열이 할당량 통을 공유하며, Carbon 1회 호출에 약 5%p 소모 실측)
    - **평소 기본값 (75%) = `Gemini 4 Neon (Medium)`** (복잡하면 `High`): 일상 병렬 코딩·문서·블로그·쇼츠·일반 조사 고정값.
    - **가벼운 작업 (15%) = `Gemini 4 Hydrogen (Medium)`**: 빠른 파일·상태 조회, 정해진 단순 반복 수정, 할당량 절약 시.
-   - **핵심 설계·전체 감사 (10%) = `Gemini 4 Carbon (High)`**: 고난도 사업/구조 설계, 전체 인프라·보안 감사 보고서, Claude Code도 막힌 난제 교차 검증에만 선택 사용.
+   - **핵심 설계·전체 감사 (10%) = `Gemini 4 Carbon (Medium)`**: 고난도 사업/구조 설계, 전체 인프라·보안 감사 보고서에 선택 사용.
+   - **교차 의견(Paseo Advisor·세컨드 오피니언, 2026-12-10 사장님 결정)**:
+     - **기본값**: 클로드 → 안티 = **`Gemini 4 Neon (Medium)`**(`안티-일상`), 안티 → 클로드 = **`Claude Opus (Medium)`**(`클코-일상`).
+     - **예외(명시 지시 시)**: 사장님이 "카본 / 패이블 모델 써서 물어봐"라고 명시할 때만 **`Gemini 4 Carbon (Medium)`**(`안티-감사관`) · **`Claude Fable (Medium)`**(`클코-집도의`) 사용.
    - **다중 파일·저장소 지휘 (특수) = `Orchestrator (Neon)`** (아주 어려울 때만 `Carbon`): 대장이 계획만 세우고 가벼운 실행 모델에 나눠 맡겨 할당량을 아낄 때.
    - Claude Code를 별도로 구독 중이므로 Antigravity 안에서는 Claude 모델 대신 **Gemini 계열을 기본 사용**해 교차 검증 효과와 할당량 분산을 유지한다.
 3. **Antigravity 세션 내 난이도 분석·모델 위임 규칙 (2026-12-08, Claude §7.1과 동일 원칙)**
