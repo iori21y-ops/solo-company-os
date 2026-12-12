@@ -2,7 +2,7 @@
 # 서버 자동 점검 스크립트 — 문제 있을 때만 디스코드 알림
 # 실행: launchd 매일 07:00
 # Long-lived token for headless `claude -p` (avoids shared OAuth refresh races, 2026-10-26)
-[ -f "$HOME/.cadam-secrets/claude-token.env" ] && { set -a; . "$HOME/.cadam-secrets/claude-token.env"; set +a; }
+[ -s "$HOME/.cadam-secrets/claude_oauth_token" ] && export CLAUDE_CODE_OAUTH_TOKEN="$(tr -d '[:space:]' < "$HOME/.cadam-secrets/claude_oauth_token")"  # new token file (2026-12-13; old claude-token.env revoked)
 
 LOG_FILE="$HOME/projects/_meta/logs/health-check.log"
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
