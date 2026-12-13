@@ -1,7 +1,7 @@
 # 일하는 방식 (WORK_RULES)
 
 > 무엇을 정하는 파일: 사장님과 소통하는 법, 추측 금지, 완료 보고, 동시 세션, 세션 관리, Linear 기록, 비용, 실행 환경.
-> 마지막 갱신: 2026-12-10 (§7.2 클로드↔안티 교차 의견 기본 모델 Neon/Opus Medium, 명시 시 Carbon/Fable Medium) · 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
+> 마지막 갱신: 2026-12-13 (§7.3 듀엣 위임 시 난이도별 도구·모델 배치, Codex 재사용, §5 자동 압축 20만) · 2026-12-10 (§7.2 클로드↔안티 교차 의견 기본 모델 Neon/Opus Medium, 명시 시 Carbon/Fable Medium) · 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
 
 ## 1. 소통 (사장님 결정 7, 2026-11-11)
 - 사장님은 비개발자 — **한국어**로, 간결하게. 전문 용어는 괄호 안에 쉬운 설명.
@@ -45,6 +45,7 @@
   - **맥락 20만 토큰을 넘으면** Claude가 지금 하는 단계를 마친 뒤 위 1~3 순서(메모리 저장 → 안내 → 인계 메시지)로 새 세션을 권한다. 큰 작업 한가운데서 끊지는 않는다.
   - 화면 아래 상태 줄에 `ctx 23% (232K)`처럼 맥락 크기가 보이고, 20만을 넘으면 `⚠ 새 세션 권장`이 붙는다(`~/.claude/statusline.sh`).
   - 실행을 일꾼(§7.1)에게 맡기면 대화창 맥락이 덜 커진다.
+  - **자동 압축 20만 (2026-12-13):** `~/.claude/settings.json`의 `autoCompactWindow: 200000`. 기본값은 약 37만~40만에서 압축돼, 7일 사용량의 58%가 맥락 20만 이상 호출에서 나왔다(12-06~13 실측). 이름 없는 보조 에이전트 기본 모델은 `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`.
 
 ## 6. 작업 기록 = Linear
 - 워크스페이스 Rentailor, 팀 **REN**, 프로젝트 렌테일러 / 임포리스. 도구는 Linear MCP(productivity 플러그인, 2026-11-11 정상 확인). ERP 작업 목록과는 동기화하지 않는다.
@@ -88,7 +89,7 @@
 - 조언자(advisor)는 Opus 그대로.
 - 자동 작업(`claude -p`)의 모델 강등이나 로컬 AI 이전은 그림자 시험(같은 입력을 나란히 돌려 비교)을 통과한 것만 한다. 몰래 약한 모델로 바꾸는 자동 강등은 금지.
 
-### 7.2 Claude Code × Antigravity 역할·모델 분담 (2026-12-07, GPT/Codex 종료)
+### 7.2 Claude Code × Antigravity 역할·모델 분담 (2026-12-07 · Codex는 2026-12-13부터 §7.3 기준으로 다시 씀)
 > 모바일 주 제어 창구: **Paseo** (맥미니의 Claude Code와 Antigravity를 한 앱에서 제어·조언(`paseo-advisor`)·인계(`paseo-handoff`)).
 
 1. **도구별 역할 분담**
@@ -124,6 +125,25 @@
 4. **Antigravity 규칙 자동 생성·메모리 공유 (2026-12-08)**
    - Antigravity 규칙(`~/.gemini/config/plugins/solo-company-settings/rules/claude.md`)과 `~/AGENTS.md`는 매일 04:40 `_meta/scripts/sync_agent_rules.py`가 `~/.claude/CLAUDE.md` + `_meta/scripts/agent_rules/antigravity_head.md`로 자동 생성한다. **생성된 파일이 아니라 원본 두 파일을 고친다.** 바뀌기 전 파일은 `_data/shared/backups/agent-rules/`에 10개까지 보관.
    - Claude Code와 Antigravity는 메모리 폴더 `~/.claude/projects/<폴더>/memory/`를 함께 읽고 쓴다(2026-12-08 사장님 결정). Antigravity가 쓴 메모는 머리말에 `metadata.author: antigravity`로 구분.
+
+### 7.3 듀엣(폰 메인 채팅)이 일을 맡길 때 — 난이도별 도구·모델 (2026-12-13 사장님 결정)
+> 근거: 12-06~13 실측 7일 사용량 Claude 28.2억(전체의 약 80%) · 안티 6.5억 · Codex 0.46억. 새 세션 시작 크기 Claude 약 11.5만 · 안티 약 3.1만 · Codex 약 2.5만. 그래서 **시작 비용이 싼 곳에 맡기고, 위험한 일과 승인이 필요한 일만 Claude Opus에 맡긴다.**
+
+| 난이도 | 맡길 곳 (Paseo 프로필) | 모델·노력 | 이런 일 |
+|---|---|---|---|
+| 조회·상태 확인 (읽기만) | `안티-조회` (또는 `클코-조회`) | Gemini 4 Hydrogen medium (Claude Haiku low) | 파일·로그 찾기, 예약 작업 상태, 숫자 확인 |
+| 정해진 실행 | `코덱스-실행` 또는 `안티-일상` | GPT-6.2-Sol medium / Gemini 4 Neon medium | 계획이 분명한 코드·문서 수정, 반복 수정, 스크립트·테스트 실행 후 보고 |
+| 정해진 실행 + Claude 전용 장치 필요 | `클코-실행` | Claude Sonnet medium | cadam-web 빌드 검사 훅·위험 SQL 차단 훅·Claude 스킬이 필요한 일 |
+| 어려운 코드 작업 (판단은 이미 끝남) | `코덱스-설계` | GPT-6.2-Astra medium | 여러 파일 구조 변경 등 |
+| 판단·설계·원인 불명·돈·법 | `클코-일상` | Claude Opus medium | 여러 저장소 설계, 원인 모를 오류, 약관·돈 계산 |
+| 승인 대상 (DB 쓰기·push·배포·재시작·삭제) | **Claude Opus만** (`클코-일상`) | — | §7.1·SAFETY_RULES 그대로 |
+| 검수·교차 의견 | `안티-일상` | Gemini 4 Neon medium | §7.2 그대로 |
+| 아주 어려움 | `클코-집도의` / `안티-감사관` | Fable / Carbon | 사장님이 명시하거나 Opus가 두 번 못 풀었을 때만, 먼저 묻고 |
+
+- **모델을 꼭 지정한다.** 듀엣이 Claude 세션을 만들 때 `model`을 빼면 듀엣 자신의 모델(대개 Opus)을 물려받는다. Paseo로 부를 때는 위 프로필 이름을 쓴다(프로필 원본 `~/.paseo/config.json`).
+- Codex·안티에 맡길 때도 승인 대상 작업은 시키지 않는다. 결과는 맡긴 쪽(듀엣 또는 Claude 메인)이 diff·실행 결과로 검수한다.
+- 짧은 질문은 같은 주제로 이미 열린 세션에 보낸다. 그 세션 맥락이 20만을 넘었으면 새로 연다.
+- 보고에 "어느 도구·모델에 맡겼는지" 한 줄.
 
 ## 8. 실행 환경
 | 어디 | 무엇으로 실행 |
