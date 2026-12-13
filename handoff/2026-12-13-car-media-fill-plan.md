@@ -148,3 +148,6 @@
 - GV60: 구성기 이미지 API에 `backgroundTypeCode=studio` + 렌더 주소 `env=LE00n→SE00n` = 흰 배경 공식 스튜디오 렌더(rembg 불필요). 퍼포먼스 AWD(product 25121, 21인치 다크 메탈릭 그레이 휠 1종) 트롬소 그린 세트 측면·정면·후면 만듦: `_work/step4d/gv60set/{side,front,rear}.png`. 지금 측면(사진)이 렌더보다 회색빛(채도 0.24 vs 0.35)이라 섞으면 색이 달라 보임 → **결정 대기: 3장 세트 교체**(저장소 새 폴더 `angles/gv60-v2/` 비어 있음 확인, ANGLE_FILE_DIR 'gv60'→'gv60-v2', 측면 `genesis-gv60-v3.webp`)
 - 스크립트 `oneoff/genesis_studio_render.py` (cadam c427bae, 미push). 비교 사진 `phone-view/rentailor-genesis-fill-20261214/`
 - 바뀐 것 없음(업로드·코드 수정 0) → 점검 숫자 그대로(정면 91/106, 화면 후면 79)
+- **사장님 결정 실행 (12-14, "추천대로")**: GV60 3장 세트 교체 — 측면 `public/cars/genesis-gv60-v3.webp`, 정면·후면 `car-360/angles/gv60-v2/`(새 폴더, 덮어쓰기 없음, `upload_angles.py gv60-v2`), `ANGLE_FILE_DIR` gv60→gv60-v2, `CAR_ANGLE_FRONT_ONLY`에서 gv60 뺌(후면 탭 보임). 리디자인 83b7fcb7(미push, 정식 배포 때). 옛 `angles/gv60/`·`genesis-gv60-v2.webp`는 남겨 둠. 본 사이트(cadam-web) 측면은 그대로
+- :3005 재시작 → 화면 확인: 측면 v3·정면·후면 gv60-v2 뜸(`phone-view/rentailor-genesis-fill-20261214/5_화면_*.png`). 재점검 `page_audit_after_genesis5.json`(page_audit.mjs fileDir에 gv60 추가): 106대 200, 정면 91, 후면 저장소 80 = 화면 후면 79→80
+- cadam c427bae·_meta c65b86d push 끝. 내연기관 후면 5대·GV80·쿠페는 측면(+정면)으로 마무리 결정
