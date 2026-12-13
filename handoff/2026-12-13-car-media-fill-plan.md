@@ -139,3 +139,12 @@
 - 재점검 `page_audit_after_fill3.json`: 정면 89→91, 후면(저장소 기준) 79→80 — 화면에 보이는 후면은 79(GV60 후면 숨김)
 - 운영 반영 끝: 00:43 1ca125e1 자동 배포 → 리디자인 04858116(colors.json 동기화, split 실행). 재점검 `page_audit_after_fill4.json`: 106대 200, G70 13/13·GV60 9/9·GV80 쿠페 7/7. 동기화 직후 :3005가 잠깐 500(다른 세션이 lab 페이지 작업 중, `ComparisonHub` 없음) → 1~2분 뒤 정상
 - 12-14 00:15 밤 영상 수집은 유튜브 403 차단으로 0편(대기 16편 그대로) → 스토리 영상 남은 11대는 다음 수집 또는 공식 사진 슬라이드
+
+### 4단계 보충 3 — 제네시스 '내차 만들기' 조사 (2026-12-14 새벽)
+- 확인: genesis.com/kr '내차 만들기'(구성기)는 6개 모델만(GV60·GV60 마그마·GV90·GV90 네오룬·eG80·eGV70). 내연기관 G70·G70 SB·G80·G90·GV70·GV80·GV80 쿠페는 BTO 화면(`models/.../bto.html`)뿐 — 색마다 **앞 대각선 1장만, 후면 없음**(API `wsvc/kr/api/v2/structure/data?key=btomodel&model=JU6B` 등).
+- 렌더 서버(`live.genesis.solution-server.com`)에 내연기관 코드(IK·JU6·RS4·JX1 등 my24~27) 1회 시험 → 전부 실패(400/502). 최소 옵션 eG80 렌더는 차 일부만 나옴. **→ 내연기관 후면 5대는 못 채움, 측면+정면 유지**
+- GV80·쿠페: BTO 27년형 사진은 휠(어두운 5스포크·쿠페 빨간 캘리퍼)이 측면과 다름 → 측면만 유지
+- G70 BTO 색 목록에 세레스 블루 없음 → 비워 둔 그대로
+- GV60: 구성기 이미지 API에 `backgroundTypeCode=studio` + 렌더 주소 `env=LE00n→SE00n` = 흰 배경 공식 스튜디오 렌더(rembg 불필요). 퍼포먼스 AWD(product 25121, 21인치 다크 메탈릭 그레이 휠 1종) 트롬소 그린 세트 측면·정면·후면 만듦: `_work/step4d/gv60set/{side,front,rear}.png`. 지금 측면(사진)이 렌더보다 회색빛(채도 0.24 vs 0.35)이라 섞으면 색이 달라 보임 → **결정 대기: 3장 세트 교체**(저장소 새 폴더 `angles/gv60-v2/` 비어 있음 확인, ANGLE_FILE_DIR 'gv60'→'gv60-v2', 측면 `genesis-gv60-v3.webp`)
+- 스크립트 `oneoff/genesis_studio_render.py` (cadam c427bae, 미push). 비교 사진 `phone-view/rentailor-genesis-fill-20261214/`
+- 바뀐 것 없음(업로드·코드 수정 0) → 점검 숫자 그대로(정면 91/106, 화면 후면 79)
