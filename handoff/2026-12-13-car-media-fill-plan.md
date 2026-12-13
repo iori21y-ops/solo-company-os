@@ -85,3 +85,17 @@
   - 업로드는 새 파일만(덮어쓰기 없음), 운영 코드는 이 slug를 몰라 운영 영향 없음. 운영 반영은 리디자인을 main에 합칠 때
   - 남은 정리: `_data/rentailor/media/collected-angles/_work/step4/{rembg_test,cand}/`·빈 `byd-atto-3/`·`/tmp/g4` (지워도 됨, 승인 후)
 - **다음: 5단계**(스토리 영상)
+
+### 5단계 진행 (2026-12-13 밤)
+- 가진 원본(액티언·아토3·씨라이언6·아르카나) 눈검수 결과 전부 불합격(자막·빠른 컷·각주) → 새 수집 또는 슬라이드.
+- 유튜브 차단 풀림(채널 목록 조회 7회 정상). 후보 16편을 `showroom_batch2_queue.json`에 추가(백업 `.bak-20261213`) → 12-14 00:15 자동 수집.
+- 새 도구 `video/story/slideshow.py`(공식 사진 → 켄 번스 클립, 커밋 완료). 포터 시안 `work/content-engine/porter2-showroom-story-20261213/`, 폰 `phone-view/rentailor-story-step5-20261213/` — 사장님 OK 대기.
+- 목록에 없음: 액티언·캐스퍼(가솔린)·모닝·봉고·돌핀(로드쇼만)·아토3(새 영상 없음) → 슬라이드 후보(캐스퍼·모닝은 카탈로그 사진 있음, 봉고는 기아 카탈로그 경로 필요, BYD는 결정 4로 비워 둠).
+- 다음: 12-14 수집분 컷 시트 → 제작, 슬라이드 OK면 나머지 → video-stories.ts 연결 → :3005 재시작 → 6단계 감사.
+
+### 5단계 진행 2 (2026-12-13 밤, 사장님 "진행해"로 슬라이드 방식 확정)
+- 사진 슬라이드 4편 완성·연결: 포터2(+porter2-electric)·캐스퍼·모닝·액티언(+actyon-hybrid). 액티언 사진은 창고 car_option_images/actyon·actyon-hybrid(KGM 공식 사이트). 작업 폴더 _data/rentailor/work/content-engine/<차>-showroom-story-20261213/.
+- 리디자인 커밋 ef46d124 (video-stories.ts + public/stories mp4 4개만, 다른 세션 미커밋 파일 손 안 댐, 미push). tsc 오류 0·check-consult-entry 통과. :3005 재시작 1회 → 6개 슬러그 200, mp4 206.
+- 봉고3·봉고3-ev: 쓸 사진 없음(카탈로그 URL 없음, 가격표 PDF 큰 사진 1장) → 결정 6대로 비워 둠.
+- 폰 확인: http://100.64.130.22:8765/rentailor-story-step5-20261213/ (4편 선택).
+- 남은 일(12-14): 00:15 밤 수집 16편 로그 확인(content-engine/video/logs/showroom_clips.log) → 티볼리·무쏘·무쏘EV·캐스퍼EV·아르카나·씰라이언6·폴스타3 영상 제작(못 쓰면 슬라이드) → 연결 → :3005 재시작 1회 → 6단계 page_audit.mjs. BYD 돌핀·아토3는 영상 없으면 비움.
