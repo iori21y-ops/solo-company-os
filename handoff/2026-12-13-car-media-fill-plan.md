@@ -55,3 +55,10 @@
 - **남은 것**: 3단계 옵션 사진 12대(계획 모드 조사 → 결정 한 번에) → 4 → 5 → 6
 - **:3005 개발 서버 재시작 승인 대기** — 메모리에 데이터를 들고 있어 재시작해야 새 사진이 보임(PID 2551, 다른 세션이 켠 서버)
 - 작업 요령: 로컬 DB `psql -d cadam`(행 단위 `where id=X and image_path is null`), 업로드는 price_crawler 폴더에서 `.env` 불러온 뒤 `color_config._path_for(src+"#plain","webp")`·`_put`, 내장은 rembg 쓰지 말고 960폭 webp. 반영은 `car_publish.py kick`(10분 조용하면 자동 배포, `status -n 2`로 확인). 리디자인 동기화: `git checkout origin/main -- src/data/car/colors.json src/data/car/fuel.json` → 커밋 → `node scripts/split-car-data.mjs`
+- **3단계 조사(12-13, 읽기만)** — 사장님 결정 대기
+  - 옵션 탭 = `trim_options`(option·package) 중 `image_url` 있는 행만 보임. 테슬라 3·BYD 5·카니발 하이리무진은 옵션 행 자체가 0 → 사진만으로는 못 채움
+  - 점검표의 그랜저 HEV·코나·K8·K8 HEV·K9 '0'은 점검 당시 오류(지금 정상). 트랙스는 2/7 보이는데 옵션 이름 `11"` 따옴표 때문에 점검 스크립트가 0으로 읽음 → 6단계 전 `page_audit.mjs` 고칠 것
+  - GV90: 제네시스가 새 구매 화면(`/kr/ko/shop/build/gv90`, 자료 `commerce-api.auto-hmg.com/.../configurator`)으로 바뀌어 기존 수집기(`GENESIS_MDEL`)에 없음. 화면엔 패키지 이름 전부 있음 → 브라우저로 패키지 사진 수집 가능성 높음(미확인). DB 옵션 이름 중 '개별 옵션'·'4인승'·'개별 옵션 6인승'은 가격표 읽기 오류 의심
+  - 스타리아 리무진 HEV: '빌트인 캠 2 Plus, 증강현실 내비게이션'은 스타리아 라운지 HEV에 같은 이름 공식 사진 있음. '선루프 패키지'는 −90만(빼기 옵션) → 사진 제외
+  - `option_media_sync.py --apply`는 option_media·vehicle_features 표 전체를 지우고 다시 넣음 → 대상 차만 행 단위로 하는 방식 제안
+  - 로컬 `tesla-*/feature`·`byd-*/feature` 폴더는 메뉴 그림이라 쓸 수 없음
