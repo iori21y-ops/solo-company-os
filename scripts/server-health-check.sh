@@ -119,7 +119,8 @@ $(echo -e "$PROBLEMS")"
 
   # 5) 분석 결과 디스코드 전송 (2026-12-10: Claude 한도·토큰 오류로 ANALYSIS가 비어도 원시 점검 결과를 반드시 즉시 전송)
   if [ -n "$ANALYSIS" ]; then
-    MSG_BODY="$ANALYSIS"
+    # "❌" head: a server problem needs the owner, so it rings by day under the shared ring policy (2026-12-14)
+    MSG_BODY=$(printf "❌ **[서버 자동점검] 문제 감지 (%s)**\n%s" "$TIMESTAMP" "$ANALYSIS")
   else
     MSG_BODY=$(printf "🚨 **[서버 자동점검] 문제 감지 (%s)**\n_(Claude 요약 호출 실패 — 원시 점검 결과를 그대로 보고합니다)_\n\n%b" "$TIMESTAMP" "$PROBLEMS")
   fi
@@ -129,10 +130,18 @@ $(echo -e "$PROBLEMS")"
     TMPFILE=$(mktemp)
     printf '%s\n' "$MSG_BODY" > "$TMPFILE"
     PAYLOAD=$(TMPFILE="$TMPFILE" python3 << 'PYEOF'
-import json, os
+import json, os, sys
 with open(os.environ["TMPFILE"]) as f:
     content = f.read().strip()[:1900]
-print(json.dumps({"content": content}))
+body = {"content": content}
+try:  # shared ring policy (night mute 23-08 unless critical); policy trouble never blocks the alert
+    sys.path.insert(0, os.path.expanduser("~/projects/_shared"))
+    from solo_common import alert_policy
+    if alert_policy.force_silent(content):
+        body["flags"] = 4096
+except Exception:
+    pass
+print(json.dumps(body))
 PYEOF
     )
     rm -f "$TMPFILE"
