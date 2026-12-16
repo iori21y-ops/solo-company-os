@@ -151,3 +151,12 @@
 - **사장님 결정 실행 (12-14, "추천대로")**: GV60 3장 세트 교체 — 측면 `public/cars/genesis-gv60-v3.webp`, 정면·후면 `car-360/angles/gv60-v2/`(새 폴더, 덮어쓰기 없음, `upload_angles.py gv60-v2`), `ANGLE_FILE_DIR` gv60→gv60-v2, `CAR_ANGLE_FRONT_ONLY`에서 gv60 뺌(후면 탭 보임). 리디자인 83b7fcb7(미push, 정식 배포 때). 옛 `angles/gv60/`·`genesis-gv60-v2.webp`는 남겨 둠. 본 사이트(cadam-web) 측면은 그대로
 - :3005 재시작 → 화면 확인: 측면 v3·정면·후면 gv60-v2 뜸(`phone-view/rentailor-genesis-fill-20261214/5_화면_*.png`). 재점검 `page_audit_after_genesis5.json`(page_audit.mjs fileDir에 gv60 추가): 106대 200, 정면 91, 후면 저장소 80 = 화면 후면 79→80
 - cadam c427bae·_meta c65b86d push 끝. 내연기관 후면 5대·GV80·쿠페는 측면(+정면)으로 마무리 결정
+
+### 12-14 새벽 — 매장 영상(스토리) 6대 추가
+- 00:15 밤 수집 YouTube 403 → yt-dlp 2026.10.21→2026.12.06 올리고 수동 실행, 16편 모두 받음
+- 제작(작업 폴더 `_data/rentailor/work/content-engine/<slug>-showroom-story-20261214/`, 도우미 `story-step5b-20261214/`): 무쏘·아르카나·폴스타3 = 공식 영상, 무쏘EV·캐스퍼EV = 공식 사진 슬라이드, 티볼리 = 영상+사진 섞음. 아르카나 3장 안 숨은 장면 전환(13.5~13.7초) 빼고 다시 만듦
+- 리디자인 커밋 27da4592(미push): video-stories.ts 6개 + 지도 7개(티볼리 터보는 티볼리와 같은 영상). 아르카나 가솔린은 하이브리드 문구라 연결 안 함
+- :3005는 dev 모드라 재시작 없이 반영됨(재시작 안 함)
+- 6단계 재점검 `page_audit_after_stories6.json`: 106대 200, 스토리 영상 93→100대, 영상 주소 실패 0. 영상 없는 차: 봉고3·봉고3 EV·아르카나 가솔린·BYD 돌핀·아토3·씰라이언6
+- 남은 것: 토레스 마지막 장 "유지 관리까지 월 고정비에 담아" 문구(정비 미포함 원칙과 충돌, 사장님 결정 대기)·테스트 폴더 `_data/rentailor/work/ytdlp-test-20261214/` 삭제 여부·리디자인 push 보류
+- 12-14 사장님 "추천대로": 캐스퍼EV 번호판 그대로(공식 홍보 사진, 기존 승인 영상과 같은 기준) · 영상 없는 6대 비워 둠 · ytdlp-test 폴더 삭제 끝 · 마지막 장 '정비 포함'처럼 읽히는 문구 6곳(토레스·GV70·필랑트 + 검색으로 찾은 셀토스·스타리아·PV5) 정비 빼고 고침 — 리디자인 2cf519ff 미push

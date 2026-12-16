@@ -34,7 +34,7 @@ STATE="$WH/shared/work/icloud-backup"
 SNAP="$STATE/sqlite-snapshot"
 LOG="$STATE/backup.log"
 TODAY=$(date +%Y%m%d)
-MODE="${1:-auto}"   # auto | supabase | data | system | secrets | media | all
+MODE="${1:-auto}"   # auto | supabase | data | system | secrets | media | all | evict
 
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 notify() { source "$HOME/.cadam-secrets/notify_discord.sh" && notify_discord "$1"; }
@@ -267,17 +267,53 @@ case "$MODE" in
   all)    run_supabase; run_data; run_system; run_secrets; run_media ;;
   auto)   run_supabase; run_data; run_system; run_secrets
          if [ "$(date +%u)" = "6" ] || ! ls "$DEST"/media_*.tar >/dev/null 2>&1; then run_media; fi ;;
+  evict)  ;;   # only free the Mac's local copies (see evict_uploaded below); no archive, no prune
   *) fail "알 수 없는 모드 $MODE" ;;
 esac
-prune
+[ "$MODE" = "evict" ] || prune
 TOTAL=$(du -sh "$DEST" | cut -f1)
 log "done (iCloud folder $TOTAL)"
 SUMMARY_LINE="iCloud 백업(데이터 창고+맥 복원용) $(date '+%m-%d') — ${SB_MSG:+$SB_MSG / }${DATA_MSG}${SYS_MSG:+ / $SYS_MSG}${SEC_MSG:+ / $SEC_MSG}${MEDIA_MSG:+ / $MEDIA_MSG} · iCloud 백업 합계 $TOTAL$([ -n "$SNAP_WARN" ] && echo ' ⚠️ DB 사본 일부 실패')"
 # Problems → Discord now. Clean nightly run → stamp only, shown in the 09:00 daily report "야간 작업" (2026-11-16)
 if [ -n "$SB_FAIL" ] || [ -n "$SNAP_WARN" ]; then
   notify "$([ -n "$SB_FAIL" ] && echo ❌ || echo ⚠️) $SUMMARY_LINE"
-elif [ "$MODE" != "auto" ] && [ "$MODE" != "all" ]; then
+elif [ "$MODE" != "auto" ] && [ "$MODE" != "all" ] && [ "$MODE" != "evict" ]; then
   notify "✅ $SUMMARY_LINE"   # manual partial run: whoever ran it wants the result
 fi
 case "$MODE" in auto|all) printf '%s\n' "$([ -n "$SB_FAIL" ] && echo '❌ ' || true)$SUMMARY_LINE" > "$HOME/projects/cadam/logs/nightly_ok_icloud.txt" ;; esac
+
+# Free the Mac's disk (owner request 2026-12-12): once an archive is CONFIRMED uploaded to iCloud, drop only the
+# Mac's local copy ("Remove Download"). The iCloud copy, the keep rules and the encrypted secrets_ archives are not
+# touched (secrets_ are left out on purpose), nothing is deleted. A file still uploading is skipped and re-checked
+# every EVICT_POLL_MIN minutes for up to EVICT_WAIT_MIN minutes; anything left is picked up by the next run.
+EVICT_HELPER="$HOME/projects/_meta/scripts/icloud_evict.swift"
+EVICT_WAIT_MIN="${EVICT_WAIT_MIN:-480}"; EVICT_POLL_MIN="${EVICT_POLL_MIN:-10}"
+evict_uploaded() {
+  [ -f "$EVICT_HELPER" ] && command -v swift >/dev/null || { log "evict: helper or swift missing, skipped"; return; }
+  local waited=0 freed=0 out pending
+  while :; do
+    pending=0
+    local files=(); for f in "$DEST"/data_*.tar.zst "$DEST"/system_*.tar.zst "$DEST"/media_*.tar; do [ -f "$f" ] && files+=("$f"); done
+    [ ${#files[@]} -gt 0 ] || break
+    out=$(swift "$EVICT_HELPER" evict "${files[@]}" 2>>"$LOG")
+    while IFS=$'\t' read -r name action bytes detail; do
+      case "$action" in
+        evicted) freed=$((freed + bytes)); log "evict: $name local copy removed ($((bytes / 1048576)) MB), iCloud copy kept" ;;
+        skip-uploading|skip-not-uploaded) pending=$((pending + 1)) ;;
+        skip-upload-error|error) pending=$((pending + 1)); log "evict: $name $action $detail" ;;
+      esac
+    done <<< "$out"
+    [ "$pending" -eq 0 ] && break
+    [ "$waited" -ge "$EVICT_WAIT_MIN" ] && { log "evict: $pending file(s) not uploaded yet after ${waited}min — next run retries"; break; }
+    sleep $((EVICT_POLL_MIN * 60)); waited=$((waited + EVICT_POLL_MIN))
+  done
+  EVICT_MSG="맥 사본 내림 $((freed / 1073741824))GB$([ "$pending" -gt 0 ] && echo " · 업로드 대기 ${pending}개(다음 실행에서)") · 맥 여유 $(free_gb)GB"
+  log "evict done: freed=$((freed / 1048576))MB pending=$pending waited=${waited}min free=$(free_gb)GB"
+}
+case "$MODE" in
+  auto|all|evict)
+    evict_uploaded
+    [ "$MODE" = "evict" ] && notify "✅ iCloud 백업 맥 사본 정리 — $EVICT_MSG"
+    case "$MODE" in auto|all) printf '%s\n' "$EVICT_MSG" >> "$HOME/projects/cadam/logs/nightly_ok_icloud.txt" ;; esac ;;
+esac
 exit 0
