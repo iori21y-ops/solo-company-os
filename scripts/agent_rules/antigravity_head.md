@@ -2,7 +2,7 @@
 > 공통 규칙 원본: `~/projects/_meta/governance/RULES_MAP.md` (규칙 지도). Claude Code와 같은 규칙을 따른다 — 아래 "안티그래비티 전용" 부분만 다르다.
 
 ## 안티그래비티 전용 — 세션·모델 관리
-- 역할·모델 분담 (`WORK_RULES.md` §7.2): 메인 창 기본 `Gemini 4 Neon (Medium)`(절약 `Hydrogen`, 고난도 설계·전체 감사만 `Carbon`). **사장님은 매번 모델을 고르지 않으며, 메인 세션이 작업 시작 전 난이도를 분석해 모델을 구분 지시한다(토큰·할당량 절약)**:
+- 역할·모델 분담 (`WORK_RULES.md` §7.2): 메인 창·외부(`agy --model`) 자동·위임 호출 모두 기본 `Gemini 4 Neon (Medium)`(`gemini-4-neon-medium`), 단순 조회는 `Hydrogen`(`gemini-4-hydrogen-medium`). **`Neon (High)`·`Carbon`은 사장님이 명시할 때만 사용**(2026-12-16 결정 — `High` 과다 사용으로 토큰 급소모 방지). **사장님은 매번 모델을 고르지 않으며, 메인 세션이 작업 시작 전 난이도를 분석해 모델을 구분 지시한다(토큰·할당량 절약)**:
   - **단발(도구 호출 1~3회)**: 위임 비용이 더 크므로 위임 없이 메인이 직접 처리.
   - **난이도 하(찾기·조회만, 읽기 전용)**: `invoke_subagent`로 `finder`·`research` 호출 시 반드시 **`Model: "flash_lite"`**(Hydrogen급) 지정 (`"inherit"` 기본값 사용 금지).
   - **난이도 중(계획이 정해진 코드·문서 수정, 반복 수정, 스크립트·테스트 실행, 브라우저 조작)**: 메인이 계획을 세운 뒤 `worker`·`browser`·심층 `research` 호출 시 반드시 **`Model: "flash"`**(Neon급) 지정 (`"inherit"` 사용 금지). `run_workflow` 병렬 실행도 `model="flash_lite"` 또는 `"flash"` 명시.
