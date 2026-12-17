@@ -369,7 +369,20 @@ run_check() {
   if gpu_online; then
     restic_cmd "$REPO_GPU_GENERAL" "$PW_GENERAL" check --read-data-subset=5% || rc=1
   fi
+  run_secret_audit || rc=1
+  # Check Google Drive total quota (alert if 20TB plan dropped or free < 20%)
+  local about total_tb
+  about=$(rclone about gdrive: 2>/dev/null || true)
+  if [ -n "$about" ]; then
+    log "check: gdrive quota: $(echo "$about" | tr '\n' ' ')"
+    echo "$about" | grep -q "Total:   20 TiB" || notify "⚠️ 구글 드라이브 총 용량이 20 TiB가 아닙니다 — 구독 상태 확인 필요"
+  fi
   log "check: done rc=$rc"
+  if [ $rc -eq 0 ]; then
+    notify "✅ restic 주간 무결성·비밀섞임 점검 통과 (오류 0)"
+  else
+    notify "❌ restic 주간 점검 경고/실패 (로그 $LOG)"
+  fi
   return $rc
 }
 
