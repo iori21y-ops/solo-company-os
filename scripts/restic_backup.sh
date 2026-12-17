@@ -25,7 +25,7 @@ export PATH=/opt/homebrew/bin:/opt/homebrew/opt/postgresql@18/bin:/usr/bin:/bin:
 export RESTIC_PACK_SIZE=64
 
 HOME=/Users/kim
-WH="$HOME/projects/_data"
+WH="/Volumes/NVMe2T/_data"
 STATE="$WH/shared/work/restic-backup"
 PG_DIR="$STATE/pg-dumps"
 SQLITE_DIR="$STATE/sqlite-snapshot"
