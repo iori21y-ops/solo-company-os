@@ -54,7 +54,7 @@ skip:
   - "*/governance/합의메모-*"
 
 # 파일 이름(끝부분)이 이 목록에 있으면 '없는 것이 정상'(켜면 생기고 끄면 사라지는 스위치 파일)이라 '경로 없음'으로 안 센다.
-absence_ok: [WRITING_PAUSE, DEEP_TRIAL, naver.on, sololab.on, wp.on, data.on, shorts.on, repair.on, PUSH_ENABLED, PAUSE, PUBLISH_PAUSE, ENABLED, RELEASE_AT_1230, feedback.jsonl]  # 2026-12-13 뒤 4개 추가(사장님 결정): 솔로 발행 보류·자동 견적 스위치·차즘 반영 스위치·챗봇 첫 기록 때 생기는 파일
+absence_ok: [WRITING_PAUSE, DEEP_TRIAL, naver.on, sololab.on, wp.on, data.on, shorts.on, repair.on, PUSH_ENABLED, PAUSE, PUBLISH_PAUSE, ENABLED, RELEASE_AT_1230, feedback.jsonl, TIER1_RESTART_PAUSE, ALERT_RING_ALL]  # 2026-12-13 뒤 4개 추가(사장님 결정): 솔로 발행 보류·자동 견적 스위치·차즘 반영 스위치·챗봇 첫 기록 때 생기는 파일
 
 # 줄에 이 낱말이 있으면 '기록·호환 설명'으로 보고 넘어간다.
 history_markers: ["symlink", "폐기", "기록용", "(옛)", "옛 ", "옛경로", "예전", "이전 이름", "호환", "링크", "~~", "보관함", "retired", "renamed", "was ", "→ `", "이사", "이동", "2026-11-10 제거", "구 `", "당시 기록"]
@@ -104,6 +104,8 @@ plist_unloaded_ok:
   - com.cadam.consult-reminder
   - com.iori21y.football-morning   # 해외파 2026-12-13 폐기 — 기록용 사본
   - com.iori21y.football-poll      # 해외파 2026-12-13 폐기 — 기록용 사본
+  - com.blogengine.daily-stop      # ~/Library/LaunchAgents에 .disabled로 꺼 둠 — 보관용 사본
+  - com.cadam.discord-mail-relay   # 2026-12-14 사장님 지시로 끔 — 보관용 사본
 
 # 이 낱말이 com.xxx 예약 작업 이름과 같은 줄에 있으면, 실제로 켜져 있는지와 비교한다.
 status_words:
