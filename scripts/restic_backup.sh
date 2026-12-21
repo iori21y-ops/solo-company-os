@@ -190,6 +190,13 @@ run_db() {
     if sqlite3 -readonly "$f" ".timeout 20000" ".backup '$out'" 2>>"$LOG" \
        && [ "$(sqlite3 "$out" 'PRAGMA quick_check;' 2>/dev/null)" = "ok" ]; then
       sq_ok=$((sq_ok + 1))
+    # Fallback for frozen WAL-mode copies with no -wal sidecar (e.g. ledger.before-*.db):
+    # read-only open fails, so retry as immutable — only when no WAL data and untouched for 60+ min.
+    elif [ ! -s "$f-wal" ] && [ -n "$(find "$f" -mmin +60 2>/dev/null)" ] \
+       && sqlite3 "file:$f?immutable=1" ".backup '$out'" 2>>"$LOG" \
+       && [ "$(sqlite3 "$out" 'PRAGMA quick_check;' 2>/dev/null)" = "ok" ]; then
+      sq_ok=$((sq_ok + 1))
+      log "db: sqlite snapshot via immutable fallback: $rel"
     else
       sq_fail=$((sq_fail + 1))
       log "db: sqlite snapshot failed: $rel"
