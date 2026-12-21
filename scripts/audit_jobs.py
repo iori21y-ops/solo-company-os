@@ -143,13 +143,16 @@ def main():
     ap.add_argument("--table", action="store_true")
     a = ap.parse_args()
 
-    prev = {}
+    prev, prev_inc = {}, {}
     if a.streak and os.path.exists(a.streak):
         for line in open(a.streak):
             p = line.split()
-            if len(p) == 2 and p[1].isdigit():
+            if len(p) in (2, 3) and p[1].isdigit():
                 prev[p[0]] = int(p[1])
+                if len(p) == 3 and p[2].isdigit():
+                    prev_inc[p[0]] = int(p[2])
     new_streak, findings, table = {}, [], []
+    new_inc = {}
     now = time.time()
 
     for label, d, f in jobs():
@@ -182,7 +185,14 @@ def main():
         # exit status streak (scheduled/interval jobs; SIGTERM counts as failure — owner decision 2026-11-13)
         cur = 0
         if st["exit"] not in (None, "0"):
-            cur = prev.get(label, 0) + 1
+            cur = prev.get(label, 0)
+            # 2026-12-21: a weekly/daily job keeps its old exit code until it runs again, so count at most one failure per
+            # schedule period (else one failed Saturday run read as "3 in a row" within 3 daily audits).
+            if cur == 0 or not period or now - prev_inc.get(label, 0) >= period * 0.9:
+                cur += 1
+                new_inc[label] = int(now)
+            else:
+                new_inc[label] = prev_inc.get(label, int(now))
         new_streak[label] = cur
         if cur >= STREAK_N:
             findings.append(f"A1|med|{label}|예약 작업 연속 실패 {cur}회(종료 코드 {st['exit']}) — 구조적 실패 의심")
@@ -207,7 +217,7 @@ def main():
         print("\n".join(table))
         return
     if a.streak and not a.dry_run:
-        Path(a.streak).write_text("".join(f"{k} {v}\n" for k, v in sorted(new_streak.items())))
+        Path(a.streak).write_text("".join(f"{k} {v}" + (f" {new_inc[k]}" if v and k in new_inc else "") + "\n" for k, v in sorted(new_streak.items())))
     print("\n".join(findings))
 
 
