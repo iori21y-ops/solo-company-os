@@ -13,6 +13,10 @@ import gzip, json, os, sys, time, urllib.parse, urllib.request
 URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 PAGE = 1000
+# One-off backup tables that are never read again. They have no index, so every ordered page spills a sort to
+# temp files on disk (2.27 GB over 20 days, 2026-12-21 disk-IO check). Tables are NOT dropped, only left out of
+# the daily export; copies already in earlier daily exports / restic snapshots stay.
+SKIP_TABLES = {"pricing_backup_20260611"}
 
 
 def get(path, extra=None):
@@ -42,6 +46,9 @@ def main():
     defs = spec.get("definitions", {})
     summary, failed = {}, []
     for table in sorted(defs):
+        if table in SKIP_TABLES:
+            summary[table] = "SKIPPED (one-off backup table, still in Supabase)"
+            continue
         props = defs[table].get("properties", {})
         pks = [c for c, p in props.items() if "<pk/>" in (p.get("description") or "")]
         order = ",".join(pks) if pks else (next(iter(props)) if props else "")
