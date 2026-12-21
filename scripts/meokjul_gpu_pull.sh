@@ -3,6 +3,8 @@
 # so the data warehouse holds a copy. launchd: com.kim.meokjul-gpu-pull (00:50).
 # Rewritten 2026-12-15 (owner decision): changed files only (size or mtime differs), no temp folder,
 # NEVER deletes anything on the Mac. Failure -> "FAIL" in the log + Discord via notify_discord (never "OK").
+# 2026-12-22 (owner decision): PC off -> wake it through gpu-agent, copy, then ask gpu-agent to power it off again, but only
+# when this run woke it. /m/off refuses while the PC is in use; the 06:40 com.cadam.gpu-off-if-woken job then takes over.
 # gpu-upload is a symlink to _data/meokjul/media/gpu-upload, which has a .no-cloud-backup marker, so the 01:30
 # iCloud archive does not carry ~10GB every day (icloud_backup.sh only honours the marker inside <business>/media).
 set -u
@@ -16,10 +18,33 @@ mkdir -p "$DEST"
 log() { echo "$(date '+%F %T') $*" >> "$LOG"; }
 fail() { log "FAIL: $*"; source "$HOME/.cadam-secrets/notify_discord.sh" && notify_discord "❌ 먹줄 GPU 업로드 폴더 복사 실패: $* (로그 $LOG)"; exit 1; }
 WORK="$(mktemp -d "$(dirname "$LOG")/.pull-work.XXXXXX")"   # small lists only, same disk as the log (not the Mac system disk)
-trap 'ssh -O exit -o ControlPath="$CP" "$REMOTE" >/dev/null 2>&1; rm -f "$WORK"/*; rmdir "$WORK" 2>/dev/null' EXIT
+WOKE=0
+GPU_AGENT="http://127.0.0.1:3199"
+agent_post() { curl -sS -m "$3" -X POST -H 'X-GPU-UI: 1' -H 'Content-Type: application/json' -d "$2" "$GPU_AGENT$1" 2>&1; }
+cleanup() {
+  ssh -O exit -o ControlPath="$CP" "$REMOTE" >/dev/null 2>&1
+  rm -f "$WORK"/*; rmdir "$WORK" 2>/dev/null
+  [ "$WOKE" = 1 ] && log "power-off request (this run woke the PC): $(agent_post /m/off '{"confirm":true}' 60 | tr '\n' ' ' | cut -c1-300)"
+  return 0
+}
+trap cleanup EXIT
 CP="/tmp/mjpull-%C"
 SSHO=(-o BatchMode=yes -o ConnectTimeout=15 -o ControlMaster=auto -o ControlPath="$CP" -o ControlPersist=120)
 export DEST REMOTE RROOT CP WORK
+
+# 0) wake the PC when it is off (up to 5 min)
+pc_up() { ssh -n -o BatchMode=yes -o ConnectTimeout=8 "$REMOTE" 'echo up' 2>/dev/null | grep -q up; }
+if ! pc_up; then
+  resp="$(agent_post /m/wake '{}' 15)"
+  if echo "$resp" | grep -q '"sent":true'; then
+    WOKE=1; log "PC off, wake sent via gpu-agent"
+  elif ! echo "$resp" | grep -q '"alreadyOn":true'; then
+    fail "GPU PC 깨우기 요청 실패: $(echo "$resp" | tr '\n' ' ' | cut -c1-200)"
+  fi
+  ok=0
+  for _ in $(seq 1 30); do sleep 10; if pc_up; then ok=1; break; fi; done
+  [ "$ok" = 1 ] || fail "GPU PC를 깨웠지만 5분 안에 응답 없음"
+fi
 
 # 1) remote listing: size<TAB>mtime-epoch<TAB>relative path (slashes forward)
 PS='$ProgressPreference="SilentlyContinue";[Console]::OutputEncoding=[Text.Encoding]::UTF8;$r="D:\meokjul\upload";$n=$r.Length+1;Get-ChildItem -LiteralPath $r -Recurse -File -Force -ErrorAction SilentlyContinue|ForEach-Object{"{0}`t{1}`t{2}" -f $_.Length,[DateTimeOffset]::new($_.LastWriteTimeUtc).ToUnixTimeSeconds(),$_.FullName.Substring($n).Replace("\","/")}'
