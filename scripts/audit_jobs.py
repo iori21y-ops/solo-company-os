@@ -7,6 +7,8 @@ findings in audit-agent's format, one per line:  CODE|SEV|label|description
   A1  scheduled job failed N audits in a row (exit != 0; for scheduled jobs SIGTERM -15/143 counts as a failure)
   A4  job log not updated for more than 2 x its schedule period
   A10 StandardOut/ErrorPath on the external _data volume (launchd exit 78)
+A failing-job finding that an earlier audit already reported, with no new run since, is prefixed "REPEAT|":
+audit-agent.sh keeps its Linear issue open but does not send it to Discord again (owner decision 2026-12-23).
 Usage:
   audit_jobs.py --streak FILE            # print findings, update the streak file
   audit_jobs.py --streak FILE --dry-run  # print findings, keep the streak file
@@ -136,6 +138,19 @@ def human(sec):
     return f"{sec / DAY:.1f}일" if sec >= DAY else f"{sec / 3600:.0f}시간"
 
 
+def next_streak(cur, inc, runs_seen, runs, period, now):
+    """Failure streak of a job whose last exit was a failure: (streak, time it last grew, is this a new failure).
+    launchd keeps the old exit code until the job runs again, so only a new run counts as another failure (2026-12-21, 2026-12-23).
+    The launchctl run counter tells; without a recorded one, at most one failure per schedule period."""
+    if cur == 0:
+        fresh = True
+    elif runs_seen is not None:
+        fresh = runs != runs_seen
+    else:
+        fresh = not period or now - inc >= period * 0.9
+    return (cur + 1, int(now), True) if fresh else (cur, inc or int(now), False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--streak")
@@ -143,16 +158,18 @@ def main():
     ap.add_argument("--table", action="store_true")
     a = ap.parse_args()
 
-    prev, prev_inc = {}, {}
+    prev, prev_inc, prev_runs = {}, {}, {}
     if a.streak and os.path.exists(a.streak):
         for line in open(a.streak):
             p = line.split()
-            if len(p) in (2, 3) and p[1].isdigit():
+            if len(p) in (2, 3, 4) and p[1].isdigit():  # label streak [grew_at [runs]]
                 prev[p[0]] = int(p[1])
-                if len(p) == 3 and p[2].isdigit():
+                if len(p) >= 3 and p[2].isdigit():
                     prev_inc[p[0]] = int(p[2])
+                if len(p) == 4 and p[3].isdigit():
+                    prev_runs[p[0]] = int(p[3])
     new_streak, findings, table = {}, [], []
-    new_inc = {}
+    new_inc, new_runs = {}, {}
     now = time.time()
 
     for label, d, f in jobs():
@@ -183,19 +200,13 @@ def main():
             continue
 
         # exit status streak (scheduled/interval jobs; SIGTERM counts as failure — owner decision 2026-11-13)
-        cur = 0
+        cur, fresh = 0, False
         if st["exit"] not in (None, "0"):
-            cur = prev.get(label, 0)
-            # 2026-12-21: a weekly/daily job keeps its old exit code until it runs again, so count at most one failure per
-            # schedule period (else one failed Saturday run read as "3 in a row" within 3 daily audits).
-            if cur == 0 or not period or now - prev_inc.get(label, 0) >= period * 0.9:
-                cur += 1
-                new_inc[label] = int(now)
-            else:
-                new_inc[label] = prev_inc.get(label, int(now))
+            cur, new_inc[label], fresh = next_streak(prev.get(label, 0), prev_inc.get(label, 0), prev_runs.get(label), st["runs"], period, now)
+            new_runs[label] = st["runs"]
         new_streak[label] = cur
         if cur >= STREAK_N:
-            findings.append(f"A1|med|{label}|예약 작업 연속 실패 {cur}회(종료 코드 {st['exit']}) — 구조적 실패 의심")
+            findings.append(("" if fresh else "REPEAT|") + f"A1|med|{label}|예약 작업 연속 실패 {cur}회(종료 코드 {st['exit']}) — 구조적 실패 의심")
 
         # log age
         if label in NO_LOG_AGE or not period or ("StartInterval" in d and period <= POLLER_MAX):
@@ -217,7 +228,7 @@ def main():
         print("\n".join(table))
         return
     if a.streak and not a.dry_run:
-        Path(a.streak).write_text("".join(f"{k} {v}" + (f" {new_inc[k]}" if v and k in new_inc else "") + "\n" for k, v in sorted(new_streak.items())))
+        Path(a.streak).write_text("".join(f"{k} {v}" + (f" {new_inc[k]} {new_runs[k]}" if v and k in new_inc else "") + "\n" for k, v in sorted(new_streak.items())))
     print("\n".join(findings))
 
 

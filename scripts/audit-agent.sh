@@ -46,7 +46,15 @@ add_finding(){ FINDINGS="${FINDINGS}$1"$'\n'; }
 # and log age > 2 x schedule period (A4). Replaces the hand-written RESIDENT/SCHEDULED/check_frozen lists.
 JOB_ARGS=(--streak "$STREAK"); [ "$DRY_RUN" = true ] && JOB_ARGS+=(--dry-run)
 JOB_FINDINGS=$(/usr/bin/python3 "$HOME/projects/_meta/scripts/audit_jobs.py" "${JOB_ARGS[@]}" 2>&1)
-while IFS= read -r f; do [ -n "$f" ] && add_finding "$f"; done <<< "$JOB_FINDINGS"
+# "REPEAT|..." = already reported, not run again since: Linear only, no second Discord message (2026-12-23)
+REPEATS=""
+while IFS= read -r f; do
+  case "$f" in
+    "") ;;
+    "REPEAT|"*) REPEATS="${REPEATS}${f#REPEAT|}"$'\n' ;;
+    *) add_finding "$f" ;;
+  esac
+done <<< "$JOB_FINDINGS"
 
 # ══════════════════════════════════════════════════════════════
 # A2. 거짓성공 탐지 — 성공 문자열 O 그러나 산출물 없음/mtime 안바뀜
@@ -192,13 +200,17 @@ fi
 # ══════════════════════════════════════════════════════════════
 FINDINGS=$(printf '%s' "$FINDINGS" | grep -v '^$' || true)
 FCOUNT=$(printf '%s\n' "$FINDINGS" | grep -c '|'); FCOUNT=${FCOUNT:-0}
+REPEATS=$(printf '%s' "$REPEATS" | grep -v '^$' || true)
+RCOUNT=$(printf '%s\n' "$REPEATS" | grep -c '|'); RCOUNT=${RCOUNT:-0}
 
 
 # 채널·토큰
 SECRETS="$HOME/.cadam-secrets/secrets.env"
 
 # ── 2단계: 요약 리포트 문구 작성 (결함 있으면 claude, 없으면 정형문) ──
-if [ "$FCOUNT" -eq 0 ]; then
+if [ "$FCOUNT" -eq 0 ] && [ "$RCOUNT" -gt 0 ]; then
+  SUMMARY="🔎 [감사] ⚠️ 새 결함 없음 · 이미 알린 실패 ${RCOUNT}건은 재실행 대기 — $TS"
+elif [ "$FCOUNT" -eq 0 ]; then
   SUMMARY="🔎 [감사] 이상 없음 (A1~A9 통과) — $TS"
 else
   # 결함 목록 텍스트
@@ -226,6 +238,9 @@ if [ "$DRY_RUN" = true ]; then
   echo "[1단계 결정론 판정] 결함 ${FCOUNT}건"
   if [ "$FCOUNT" -gt 0 ]; then printf '%s\n' "$FINDINGS" | awk -F'|' '{printf "  - [%s/%s] %s: %s\n",$1,$2,$3,$4}'; else echo "  (없음 — A1~A9 통과)"; fi
   echo
+  echo "[이미 알린 실패(디스코드 재발송 안 함)] ${RCOUNT}건"
+  [ "$RCOUNT" -gt 0 ] && printf '%s\n' "$REPEATS" | awk -F'|' '{printf "  - [%s/%s] %s: %s\n",$1,$2,$3,$4}'
+  echo
   echo "[#시스템알림 발송 예정 문구]"
   echo "----------------------------------------"
   printf '%s\n' "$SUMMARY"
@@ -250,7 +265,8 @@ fi
 printf '%s\n' "$SUMMARY" | head -1 | sed 's/^🔎 \[감사\] //' > "$HOME/projects/cadam/logs/nightly_ok_audit.txt"
 
 # Linear: one issue per actionable finding; closed automatically once the finding disappears (never blocks the audit)
-printf '%s\n' "$FINDINGS" | /usr/bin/python3 -c '
+# (already-reported failures are included, otherwise their issue would close while the job is still failing)
+printf '%s\n%s\n' "$FINDINGS" "$REPEATS" | /usr/bin/python3 -c '
 import json, sys
 items = []
 for line in sys.stdin:
@@ -264,4 +280,4 @@ for line in sys.stdin:
 print(json.dumps(items, ensure_ascii=False))
 ' | /usr/bin/python3 "$HOME/projects/_shared/solo_common/linear_alert.py" sync "audit:" >> "$LOG" 2>&1 || true
 
-echo "[$TS] audit done — findings=$FCOUNT" >> "$LOG"
+echo "[$TS] audit done — findings=$FCOUNT repeats=$RCOUNT" >> "$LOG"
