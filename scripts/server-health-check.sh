@@ -65,7 +65,8 @@ if [ "$DOM" = "02" ] || [ "$DOM" = "03" ]; then
 fi
 
 # --- 9. LaunchAgent 상태 ---
-for AGENT in com.cadam.audit com.cadam.discord-clipper; do
+# com.cadam.discord-clipper removed 2026-12-23 (job turned off, channel gone)
+for AGENT in com.cadam.audit; do
   if ! launchctl list 2>/dev/null | grep -q "$AGENT"; then
     PROBLEMS="${PROBLEMS}🔴 LaunchAgent ${AGENT} 미로드\n　→ 복구: launchctl load ~/Library/LaunchAgents/${AGENT}.plist\n"
   fi
