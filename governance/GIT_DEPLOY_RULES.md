@@ -33,6 +33,7 @@
 | `~/projects/_meta` | `solo-company-os` (**공개**) | 공통 규칙·인계·점검 스크립트 |
 | `~/projects/football-blog` | `football-blog` | 해외파 |
 | `~/projects/import-lease` | `import-lease` | 임포리스 |
+| `~/projects/meokjul` | GitHub 비공개 `iori21y-ops/meokjul` (2026-12-22, push 따로 승인) | 먹줄 자료 처리 코드 (데이터는 `_data/meokjul`) |
 | `~/second-brain-git` | `second-brain` | 위키 미러 |
 
 - 폴더 안의 따로 리포(`content-engine/publishers/naver`, `content-engine/video`, `cadam/services/gpu-agent`)는 바깥 리포의 `git status`로 안 보인다 → 그 폴더로 들어가서 커밋.
