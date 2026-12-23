@@ -147,6 +147,10 @@ run_db() {
     return 0
   fi
 
+  # db_rc: 1 when today's DB copies are missing or incomplete. On 2026-12-24 the data disk could not be read, all 4 dumps
+  # and the Supabase export failed, and the run still reported "done" while uploading the copies of the day before.
+  local db_rc=0
+
   # 1) Local PostgreSQL dumps (all user DBs)
   local dbs pg_ok=0 pg_fail=0
   dbs=$(psql -At -d postgres -c "SELECT datname FROM pg_database WHERE datistemplate = false AND datname <> 'postgres' ORDER BY datname;" 2>>"$LOG")
@@ -162,6 +166,7 @@ run_db() {
     fi
   done
   log "db: postgres dumps ok=$pg_ok fail=$pg_fail"
+  if [ "$pg_ok" -eq 0 ] || [ "$pg_fail" -gt 0 ]; then db_rc=1; fi
 
   # 2) Supabase REST export (reuse today's if icloud_backup already exported it)
   local sb_dir="$WH/rentailor/backups/auto/supabase/$(date +%F)"
@@ -175,6 +180,7 @@ run_db() {
     else
       rm -rf "$sb_dir.partial" 2>/dev/null || find "$sb_dir.partial" -type f -delete 2>/dev/null
       log "db: supabase export FAILED ($sb_res)"
+      db_rc=1
     fi
   else
     log "db: supabase export already exists for today ($sb_dir)"
@@ -204,6 +210,8 @@ run_db() {
   done < <(find "$WH" \( -name .git -o -name media -o -path "$WH/shared/work/icloud-backup" -o -path "$WH/shared/work/restic-backup" \) -prune -o \
               -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print0)
   log "db: sqlite snapshots ok=$sq_ok fail=$sq_fail"
+  # One locked file now and then is normal (fail=1 on ordinary days); none at all means the disk could not be read.
+  if [ "$sq_ok" -eq 0 ]; then db_rc=1; fi
 
   # 4) System manifest
   find "$MANIFEST_DIR" -type f -delete 2>/dev/null
@@ -213,6 +221,8 @@ run_db() {
   { sw_vers; python3 --version; node --version; restic version; rclone version | head -n 1; } > "$MANIFEST_DIR/versions.txt" 2>&1
   sed -E 's/^([^#]*(KEY|TOKEN|SECRET|PASSWORD|PASS)[A-Za-z_]*=).*/\1<REDACTED>/I' "$HOME/.zshrc" > "$MANIFEST_DIR/zshrc.redacted" 2>/dev/null || true
   log "db: manifest updated"
+  [ "$db_rc" -eq 0 ] || log "db: FAILED — today's DB copies are missing or incomplete (see the db lines above)"
+  return "$db_rc"
 }
 
 build_secret_list() {
@@ -416,8 +426,9 @@ case "$MODE" in
   media-gdrive)   run_media gdrive "$REPO_GDRIVE_GENERAL" ;;
   media-gpu)      run_media gpu "$REPO_GPU_GENERAL" ;;
   daily)
-    run_db
     rc=0
+    db_failed=0
+    run_db || { rc=1; db_failed=1; }
     run_secrets ssd "$REPO_SSD_SECRETS" || rc=1
     run_secrets gdrive "$REPO_GDRIVE_SECRETS" || rc=1
     run_general_ssd || rc=1
@@ -427,6 +438,8 @@ case "$MODE" in
     if [ $rc -eq 0 ]; then
       date '+%F %T' > "$STATE/last-success.txt"
       notify "✅ restic 일일 백업 완료 (드라이브·외장SSD·GPU)"
+    elif [ $db_failed -eq 1 ]; then
+      notify "❌ restic 일일 백업 실패 — 오늘 DB 사본(로컬 DB·Supabase·SQLite)을 새로 만들지 못했습니다. 파일 백업은 진행했지만 DB는 이전 사본일 수 있어요 (로그 $LOG)"
     else
       notify "❌ restic 일일 백업 일부 실패 (로그 $LOG)"
     fi
