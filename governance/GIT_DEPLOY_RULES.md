@@ -33,6 +33,7 @@
 | `~/projects/_meta` | `solo-company-os` (**공개**) | 공통 규칙·인계·점검 스크립트 |
 | `~/projects/football-blog` | `football-blog` | 해외파 |
 | `~/projects/import-lease` | `import-lease` | 임포리스 |
+| `~/projects/web-engine/imporis-web` | 없음 (로컬 커밋만, 미배포) | 임포리스 사이트 — 렌테일러 사이트와 분리 (2026-12-23) |
 | `~/projects/meokjul` | GitHub 비공개 `iori21y-ops/meokjul` (2026-12-22, push 따로 승인) | 먹줄 자료 처리 코드 (데이터는 `_data/meokjul`) |
 | `~/second-brain-git` | `second-brain` | 위키 미러 |
 

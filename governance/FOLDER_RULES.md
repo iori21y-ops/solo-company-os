@@ -54,7 +54,7 @@
                   `_trash`·`archive`·`tmp`·`<날짜>-<설명>` 같은 다른 보관 폴더는 만들지 않는다(2026-11-13 모두 여기로 합침)
   ── 엔진 층: 사업이 없는 공용 생산 라인. 사업마다 다른 것은 brands/<브랜드>/ 설정만 ──
   content-engine/ 콘텐츠 엔진 — 글(blog)·영상(video) 두 라인, 모든 브랜드 공용 (§3). 옛 이름 blog-engine
-  web-engine/     웹 묶음 — 사이트·ERP (§3.1). 임포리스 웹은 렌테일러 사이트 안 구역으로
+  web-engine/     웹 묶음 — 사이트·ERP (§3.1). 임포리스 웹은 `imporis-web/`로 따로(2026-12-23)
   ── 사업 층: 그 사업의 데이터를 만드는 코드(수집기·점검·데이터 창구 facts_cli)와 문서 ──
   keyword-scan/   여러 사업이 쓰는 키워드 수집기(결과는 _data/shared)
   <사업>/          cadam = 렌테일러, import-lease = 임포리스, football-blog = 해외파 (재테크 money·자격증 cert는 2026-11-13부터 보류 → _archive/paused-*)
@@ -122,7 +122,8 @@ content-engine/   (옛 이름 blog-engine, 2026-11-13 이름 변경)
 ### 3.1 웹 묶음 (web-engine)
 ```
 web-engine/
-  cadam-web/      렌테일러 사이트 (Vercel이 GitHub에서 빌드 — 이 폴더의 push = 운영 배포). 임포리스 웹은 이 사이트 안 구역으로 만든다
+  cadam-web/      렌테일러 사이트 (Vercel이 GitHub에서 빌드 — 이 폴더의 push = 운영 배포).
+  imporis-web/    임포리스 사이트 — 렌테일러와 분리해 따로 운영 (2026-12-23 사장님 결정, 옛 "렌테일러 사이트 안 구역" 결정을 대신함)
   cadam-erp/      ERP (이 맥에서 실행, scripts/deploy.sh — 재시작 승인 필요)
   _wt-car-publish/ _wt-rent-publish/   사이트 자동 반영용 작업 사본(지우지 않는다)
 ```
