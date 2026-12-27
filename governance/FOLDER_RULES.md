@@ -144,6 +144,7 @@ _data/<사업>/<종류>/<이름>/
 - 사람이 만든 작은 파일(설정·수동 연결표)은 창고 전용 git, 큰 사진·PDF는 git 밖.
 - 예외: 사이트·ERP 빌드 입력 데이터(`web-engine/cadam-web/src/data`, `web-engine/cadam-erp/src/data`, 자동 반영 작업 사본 `web-engine/_wt-*/src/data` — 코드와 같이 빌드되므로 코드 폴더에 둔다), 세컨드 브레인 원문(읽기 전용).
 - 안내: `~/projects/_data/README.md`.
+- **맥 내장 디스크에 쌓지 않는다(2026-12-27 사장님 결정)**: 시험 화면 사진·렌더 중간 파일 같은 큰 임시 파일은 `/tmp`가 아니라 외장 `/Volumes/NVMe2T/tmp/<이름>`에 만든다(백업 안 함). 14일 지난 AI 대화 기록은 매일 06:10 `/Volumes/NVMe2T/ai-sessions`로 옮긴다(`_meta/scripts/archive_ai_sessions.py`, 비밀이 섞일 수 있어 `_data` 밖).
 
 ### 4.2 숫자 데이터
 
