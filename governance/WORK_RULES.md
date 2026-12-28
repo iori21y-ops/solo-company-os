@@ -1,7 +1,7 @@
 # 일하는 방식 (WORK_RULES)
 
-> 무엇을 정하는 파일: 사장님과 소통하는 법, 추측 금지, 완료 보고, 동시 세션, 세션 관리, Linear 기록, 비용, 실행 환경.
-> 마지막 갱신: 2026-12-23 (§7 Supabase 전송 한도 캐시·일반 구분, 사진 작업 규칙 3개) · 2026-12-13 (§7.3 듀엣 위임 시 난이도별 도구·모델 배치, Codex 재사용, §5 자동 압축 20만) · 2026-12-10 (§7.2 클로드↔안티 교차 의견 기본 모델 Neon/Opus Medium, 명시 시 Carbon/Fable Medium) · 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
+> 무엇을 정하는 파일: 사장님과 소통하는 법, 추측 금지, 완료 보고, 동시 세션, 세션 관리, Linear 기록, 비용, 실행 환경, AI 지시문 양식.
+> 마지막 갱신: 2026-12-29 (§9 AI 지시문 쓰는 양식 추가) · 2026-12-23 (§7 Supabase 전송 한도 캐시·일반 구분, 사진 작업 규칙 3개) · 2026-12-13 (§7.3 듀엣 위임 시 난이도별 도구·모델 배치, Codex 재사용, §5 자동 압축 20만) · 2026-12-10 (§7.2 클로드↔안티 교차 의견 기본 모델 Neon/Opus Medium, 명시 시 Carbon/Fable Medium) · 2026-12-08 (§7.2 Antigravity 규칙·AGENTS.md 자동 생성·Claude와 메모리 폴더 공유 추가) · 2026-12-08 (§7.2 Antigravity 세션 내 난이도별 자동 모델 분담·위임 추가) · 이전 2026-12-07 (§4·§7.2 Claude Code + Antigravity 모바일 병행·모델 분담 추가, GPT/Codex 종료) · **이 파일이 원본 — 다른 문서는 여기를 가리킨다.** 지도: [RULES_MAP.md](RULES_MAP.md)
 
 ## 1. 소통 (사장님 결정 7, 2026-11-11)
 - 사장님은 비개발자 — **한국어**로, 간결하게. 전문 용어는 괄호 안에 쉬운 설명.
@@ -149,3 +149,11 @@
 | launchd 예약 작업, `_shared`(solo_common), `content-engine`, `cadam`(core·collect·check 등) | 시스템 Python 3.9 — 새 문법(3.10+) 쓰지 않기. **launchd plist는 `/bin/sh -c 'exec ~/projects/_shared/bin/python3 "$@"' sh <스크립트> …`로 감싼다** — `/usr/bin/python3`를 직접 실행하면 외장 디스크(_data) 접근이 가끔 거부됨(2026-12-06, 맥 권한이 Xcode 바로가기를 git과 헷갈림). node 서버·작업도 `/bin/sh -c 'exec /opt/homebrew/bin/node "$@"' sh …`로 감싼다(node 출입증은 버전 경로라 brew 업그레이드 때 깨짐, 2026-12-06). 바꾸기: `_meta/scripts/launchd_sh_wrap.py --apply --reload`(돌고 있는 서버는 재시작 승인 후), 주간 doc_audit가 검사 . **plist의 로그 경로(`StandardOutPath`·`StandardErrorPath`)는 `_data`(외장)에 두지 않고 그 코드 프로젝트의 `logs/`에 둔다** — launchd가 외장의 로그 파일을 못 열면 작업이 아예 시작되지 않는다(exit 78, 2026-12-06 백업 등 9개 하루 멈춤). 스크립트가 직접 쓰는 `_data` 로그는 괜찮다. 매일 감사(audit_jobs A5)가 검사 |
 | `content-engine/video` (수동 쇼츠, 옛 my-shorts) | `.venv/bin/python` (시스템 python3에는 librosa 없음) |
 | GPU 서버 (Windows, Tailscale) | 항상 `ssh gpu-server "명령"` — IP 직접 입력 금지, 한 명령씩 |
+
+## 9. AI 지시문 쓰는 양식 (2026-12-29 사장님 결정)
+코드 안 프롬프트·스킬·위임 지시문을 새로 쓰거나 고칠 때 다섯 가지를 담는다. 순서를 하나하나 정하기보다 목표를 준다. 길이는 늘리지 않는다.
+1. **무엇**: 만들 결과물과 쓸 자료.
+2. **왜**: 누가 어디에 쓰는지, 틀리면 무엇이 잘못되는지.
+3. **끝나는 기준**: 다 됐는지 스스로 확인할 수 있는 상태.
+4. **금지**: 자료에 없는 내용 만들기처럼 꼭 막을 것만.
+5. **확인 못 한 것**: 지어내거나 조용히 빼지 말고 따로 적게 한다.
