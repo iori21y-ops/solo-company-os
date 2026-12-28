@@ -19,6 +19,7 @@ type 기준: 정답이 하나로 정해지나? YES→script / NO→rule
 | 12 | grill-me | rule | ✅완료 | 2026-11-22 도입 — Matt Pocock `grilling`+`grill-me`(MIT, `abeeaf9`)를 한 파일로 합치고 한국어·질문 7개 한도·결정표 저장 규칙 추가. 원문 `upstream/`. 사장님이 "그릴미"·`/grill-me`라고 할 때만 |
 | 13 | video-director | rule | ✅완료 | 2026-11-29 신설 — 대화로 영상 만들기 |
 | 14 | skill-check | rule | ✅완료 | 2026-12-08 신설 — 폴더별 스킬·훅·MCP 추천(읽기 전용). 도우미 `scripts/inventory.py`·`find.sh`·`scan.sh`(SkillSpector). 첫 실행 cadam, 보고서 `_data/shared/work/skill-check/` |
+| 15 | break-check | script | ✅완료 | 2026-12-29 신설 — 검사가 틀린 입력을 실제로 잡는지 버리는 사본에서 일부러 망가뜨려 확인. 첫 실행 사이트 25/27·ERP 10/10 |
 
 ⭐ = Anthropic 문서가 효과 최대로 꼽은 2개(검증·런북). 둘 다 script형.
 
@@ -38,4 +39,5 @@ type 기준: 정답이 하나로 정해지나? YES→script / NO→rule
 | grill-me | ✅ 연결 | 2026-11-22 도입. 명시 호출 때만 작동("그릴미: 주제") |
 | video-director | ✅ 연결 | 2026-11-29 신설(셀토스 첫 작품). 영상 제작 요청 때 질문→장면표→시작 그림→영상→완성. 교훈 원본 gpu-agent `docs/directing-lessons.md`, 영상 요청 시 전역 훅이 교훈 읽기 안내 |
 | skill-check | ✅ 연결 | 2026-12-08 신설. "스킬 점검"·`/skill-check` 명시 호출 때만. 추천만 하고 설치·적용은 사장님 선택 뒤 |
+| break-check | ✅ 연결 | 2026-12-29 신설. "망가뜨려 보기"·`/break-check`. 목록은 비공개 `cadam/check/break_check/`, 네트워크·사본 밖 쓰기 차단 |
 | broker-api · verify-distribute · databot-alert-debug | 🪦 은퇴 | 2026-11-13 결재 에이전트 체계 폐지로 은퇴(커밋 `ef3ca5b`). 디스크에 없음, git 이력(`9f4bf0b`)에만 남음 |
