@@ -82,6 +82,8 @@ def main():
                     say("unknown", "tsx가 없어 실행 못 함", "npx tsx --version 을 한 번 실행하면 생김")
                     continue
                 cmd = ["node", "--import", tsx.as_uri(), check["run"]]
+            elif check["run"].endswith(".py"):
+                cmd = [sys.executable, "-B", check["run"], *check.get("args", [])]
             else:
                 cmd = ["node", check["run"]]
             code, out = run(cmd, work, tmp, check.get("env", {}))

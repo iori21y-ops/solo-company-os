@@ -31,9 +31,9 @@ type: script
 ```
 python3 ~/projects/_meta/skills/15-break-check/scripts/break_check.py <목록.json> [--only 검사id] [--keep]
 ```
-- 렌테일러 목록: `~/projects/cadam/check/break_check/site.json`(사이트), `erp.json`(ERP)
+- 렌테일러 목록: `~/projects/cadam/check/break_check/site.json`(사이트), `erp.json`(ERP), `rent.json`(매일 렌트료 자동 반영)
 - 끝 번호: 0 모두 잡음 · 1 못 잡음 있음 · 2 판단 못 함 있음
-- 목록 형식: `repo`, `copy`(사본에 넣을 경로), `checks[]`(`run`, `env`, `breaks[]`), `not_covered[]`. 망가뜨리기 하나는 `file`+`find`+`replace`(딱 1곳에서 바꿈) 또는 `file`+`add`(잘못된 새 파일을 넣음).
+- 목록 형식: `repo`, `copy`(사본에 넣을 경로), `checks[]`(`run`, `env`, `args`(.py만), `breaks[]`), `not_covered[]`. 망가뜨리기 하나는 `file`+`find`+`replace`(딱 1곳에서 바꿈) 또는 `file`+`add`(잘못된 새 파일을 넣음).
 - 시험이 없는 규칙은 목록 옆 `probes/*.ts`에 작은 시험을 쓴다. 맞는 입력은 통과, 틀린 입력은 거절, 두 쪽을 다 넣는다. 거절만 보면 "모두 거절"하는 고장을 놓친다.
 - 고를 자리: 틀리면 고객 손해·돈·권한으로 이어지는 곳부터. 경계값(하루 차이, 1회 초과)과 "한 조건 빼기"가 잘 드러난다.
 
