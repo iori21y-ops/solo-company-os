@@ -10,7 +10,7 @@ type 기준: 정답이 하나로 정해지나? YES→script / NO→rule
 | 3 | supabase-query | script | ✅완료 | 가드 7/7 PASS, 실제 쓰기 0 |
 | 4 | handoff-writer | rule | ✅완료 | — |
 | 5 | new-migration | script | ✅완료 | 2026-11-15 개정 — 아래 연결 상태표 |
-| 6 | code-before-acting | rule | ✅완료 | — |
+| 6 | code-before-acting | rule | ✅완료 | 2026-12-28 개정 — "커밋 금지" 문구 삭제(SAFETY_RULES §1과 충돌), 시작해도 되는 기준 4가지 |
 | 7 | launchd-restart | script | ✅완료 | 2026-11-15 개정 — 아래 연결 상태표 |
 | 8 | databot-alert-debug | script ⭐ | 🪦은퇴 | 같은 날 은퇴(데이터봇 알림 — 체계 폐지). 복원 `git show 9f4bf0b:skills/8-databot-alert-debug/SKILL.md` |
 | 9 | bak-cleanup | script | ✅완료 | 2026-11-15 개정 — 아래 연결 상태표 |
