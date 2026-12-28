@@ -19,7 +19,7 @@ type 기준: 정답이 하나로 정해지나? YES→script / NO→rule
 | 12 | grill-me | rule | ✅완료 | 2026-11-22 도입 — Matt Pocock `grilling`+`grill-me`(MIT, `abeeaf9`)를 한 파일로 합치고 한국어·질문 7개 한도·결정표 저장 규칙 추가. 원문 `upstream/`. 사장님이 "그릴미"·`/grill-me`라고 할 때만 |
 | 13 | video-director | rule | ✅완료 | 2026-11-29 신설 — 대화로 영상 만들기 |
 | 14 | skill-check | rule | ✅완료 | 2026-12-08 신설 — 폴더별 스킬·훅·MCP 추천(읽기 전용). 도우미 `scripts/inventory.py`·`find.sh`·`scan.sh`(SkillSpector). 첫 실행 cadam, 보고서 `_data/shared/work/skill-check/` |
-| 15 | break-check | script | ✅완료 | 2026-12-29 신설 — 검사가 틀린 입력을 실제로 잡는지 버리는 사본에서 일부러 망가뜨려 확인. 첫 실행 사이트 25/27·ERP 10/10 |
+| 15 | break-check | script | ✅완료 | 2026-12-29 신설 — 검사가 틀린 입력을 실제로 잡는지 버리는 사본에서 일부러 망가뜨려 확인. 2026-12-29 사이트 35/37·ERP 10/10(첫 실행에서 찾은 상담 버튼 검사 빈틈 2건은 고침) |
 
 ⭐ = Anthropic 문서가 효과 최대로 꼽은 2개(검증·런북). 둘 다 script형.
 
