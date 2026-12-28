@@ -220,10 +220,14 @@ else
   [ -s "$HOME/.cadam-secrets/claude_oauth_token" ] && export CLAUDE_CODE_OAUTH_TOKEN="$(tr -d '[:space:]' < "$HOME/.cadam-secrets/claude_oauth_token")"  # new token file (2026-12-13; old claude-token.env revoked)
   ANALYSIS=""
   if [ "$DRY_RUN" = false ] && [ -x "$CLAUDE_BIN" ]; then
-    PROMPT="너는 1인 기업 서버 감사팀장이다. 아래 시스템 감사 결함을 대표에게 보고하는 형식으로 2000자 이내 한국어로 요약하라. 형식: 한줄 종합판단(심각도) → 항목별(무엇을 놓쳤나→영향→권고). 감사 시각 $TS.
+    PROMPT="너는 1인 기업 서버 감사팀장이다. 아래 시스템 감사 결함을 대표에게 보고하는 형식으로 2000자 이내 한국어로 요약하라. 형식: 한줄 종합판단(심각도) → 항목별(무엇을 놓쳤나→영향→권고). 결함마다 대상 이름을 목록에 적힌 그대로 쓰고 하나도 빼지 마라. 목록에 없는 원인·숫자는 쓰지 말고, 원인이 안 적혀 있으면 '원인 미확인'과 확인할 곳을 적어라. 감사 시각 $TS.
 결함 목록:
 $FLIST"
     ANALYSIS=$(printf '%s' "$PROMPT" | PYTHONPATH="$HOME/projects/_shared" /usr/bin/python3 -B -m solo_common.claude | sed 's/\x1b\[[0-9;]*m//g')
+    # A summary that drops a finding is worse than the plain list: every target name must be in it
+    while IFS='|' read -r _ _ target _; do
+      [ -n "$target" ] && [[ "$ANALYSIS" != *"$target"* ]] && { ANALYSIS=""; break; }
+    done <<< "$FINDINGS"
   fi
   if [ -n "$ANALYSIS" ]; then
     SUMMARY="🔎 [감사] 결함 ${FCOUNT}건 — $TS"$'\n'"$ANALYSIS"
