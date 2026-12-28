@@ -32,7 +32,7 @@
 | 승인 범위 | [SAFETY_RULES.md](SAFETY_RULES.md) §1 | 되돌릴 수 없는 것만 승인(DB 쓰기·push·재시작·삭제·예약 작업 끄기) | `~/.claude/CLAUDE.md`, `security.md` |
 | 절대 금지 | SAFETY §2 | DROP·TRUNCATE·조건 없는 DELETE/UPDATE·비밀 커밋·`rm -rf`·강제 push 등 | `~/.claude/CLAUDE.md`, `security.md` |
 | DB 쓰기 절차 | SAFETY §3 | 지금 상태 → 요약 → 되돌리는 법 → 승인, 10행+ 나눠서 | `security.md` |
-| 오류 시 | SAFETY §4 | 멈추고 전문 보고, 재시도 2회까지, 자동 되돌리기 없음 | `security.md` |
+| 오류 시 | SAFETY §4 | 멈추고 전문 보고, 재시도 3회까지, 자동 되돌리기 없음 | `security.md` |
 | 정리·삭제 | SAFETY §5 + [FOLDER_RULES.md](FOLDER_RULES.md) §5 | 캐시는 바로 삭제, 나머지는 보관함 7일 후 승인 받고 비움 | `~/.claude/CLAUDE.md`, `security.md` |
 | 백업 | SAFETY §6 | 자동·일회성 백업은 데이터 창고 `_data/<사업>/backups/{auto,manual}`, `~/backups`는 읽기 전용 | `FOLDER_RULES.md` §4, `cadam/CLAUDE.md` |
 | 비밀 파일 | SAFETY §7 | `~/.cadam-secrets/`·`.env`는 제자리에서 읽기만, 값 출력 금지 | `~/.claude/CLAUDE.md`, `security.md`, `content-engine/video/CLAUDE.md` |
