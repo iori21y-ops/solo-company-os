@@ -7,6 +7,7 @@
 #   restic_backup.sh [--dry-run] <mode>
 # Modes:
 #   db              Dump all local Postgres DBs + Supabase REST export + SQLite snapshots + system manifest
+#   wiki-copy       Copy the iCloud wiki vault next to the DB dumps so the general backups include its files
 #   secrets-ssd     Backup secrets + household to external SSD secrets repo
 #   secrets-gdrive  Backup secrets + household to Google Drive secrets repo
 #   general-ssd     Backup Mac-internal code/config/wiki to external SSD general repo (never _data onto itself)
@@ -14,7 +15,7 @@
 #   general-gpu     Same general set to GPU PC D: (skips cleanly if GPU PC is offline)
 #   media-gdrive    Weekly media + video/audio backup to Google Drive
 #   media-gpu       Weekly media + video/audio backup to GPU PC D: (skips if offline)
-#   daily           Run db -> secrets(ssd,gdrive) -> general(ssd,gdrive,gpu) -> prune
+#   daily           Run db -> wiki-copy -> secrets(ssd,gdrive) -> general(ssd,gdrive,gpu) -> prune
 #   weekly-media    Run media(gdrive,gpu) -> prune
 #   check           Run restic check (--read-data-subset=5%) on all reachable repos
 #   secret-audit    Verify no secret-patterned filenames exist in latest general snapshots
@@ -30,6 +31,7 @@ STATE="$WH/shared/work/restic-backup"
 PG_DIR="$STATE/pg-dumps"
 SQLITE_DIR="$STATE/sqlite-snapshot"
 MANIFEST_DIR="$STATE/manifest"
+WIKI_DIR="$STATE/wiki-vault"
 LOG="$STATE/backup.log"
 TODAY=$(date +%Y%m%d)
 
@@ -49,7 +51,7 @@ if [ "${1:-}" = "--dry-run" ]; then
   shift
 fi
 MODE="${1:-}"
-[ -n "$MODE" ] || { echo "Usage: $0 [--dry-run] <db|secrets-ssd|secrets-gdrive|general-ssd|general-gdrive|general-gpu|media-gdrive|media-gpu|daily|weekly-media|check|secret-audit>"; exit 2; }
+[ -n "$MODE" ] || { echo "Usage: $0 [--dry-run] <db|wiki-copy|secrets-ssd|secrets-gdrive|general-ssd|general-gdrive|general-gpu|media-gdrive|media-gpu|daily|weekly-media|check|secret-audit>"; exit 2; }
 
 mount | grep -q " on /Volumes/NVMe2T " || { echo "FAIL: /Volumes/NVMe2T not mounted"; exit 1; }
 mkdir -p "$STATE" "$PG_DIR" "$SQLITE_DIR" "$MANIFEST_DIR"
@@ -288,6 +290,27 @@ run_secrets() {
   return $rc
 }
 
+# ~/second-brain is a symlink to the iCloud vault. restic stores a symlink as a link only, and under launchd restic
+# itself hangs when it opens the vault (seen 2026-12-30), while /usr/bin/rsync can read it. So copy the vault here first.
+# --inplace: rsync's temporary names cut long Korean file names in the middle of a character and fail.
+# The vault holds a .env and similar; never copy secrets (same names as SECRET_FIND, plus key files).
+WIKI_EXCLUDES=(
+  --exclude .DS_Store --exclude .env --exclude '.env.*' --exclude '*.pem' --exclude '*.key' --exclude '*.p12'
+  --exclude '*secret*.json' --exclude 'client_secret*' --exclude credentials.json --exclude 'token*.json'
+  --exclude '*cookie*.json' --exclude 'storage_state*' --exclude 'discord_credential*' --exclude .npmrc --exclude .netrc
+)
+run_wiki_copy() {
+  local vault; vault=$(/bin/realpath "$HOME/second-brain" 2>/dev/null)
+  if [ "$DRY_RUN" -eq 1 ]; then log "wiki-copy: [dry-run] would copy $vault"; return 0; fi
+  # An empty or half-loaded vault must not wipe the previous copy through --delete.
+  if [ ! -s "$vault/index.md" ] && [ ! -s "$vault/wiki/index.md" ]; then log "wiki-copy: FAILED, no index.md in the vault"; return 1; fi
+  mkdir -p "$WIKI_DIR"
+  /usr/bin/timeout 900 /usr/bin/rsync -a "${WIKI_EXCLUDES[@]}" --inplace --delete "$vault/" "$WIKI_DIR/" 2>>"$LOG"
+  local rc=$?
+  log "wiki-copy: done rc=$rc files=$(find "$WIKI_DIR" -type f | wc -l | tr -d ' ')"
+  return $rc
+}
+
 mac_internal_paths() {
   local items=(
     "$HOME/projects"
@@ -301,7 +324,7 @@ mac_internal_paths() {
     "$HOME/.gitconfig"
     "$HOME/.zprofile"
     "$HOME/.ssh/config"
-    "$HOME/second-brain"
+    "$WIKI_DIR"
     "$MANIFEST_DIR"
   )
   local p
@@ -449,6 +472,7 @@ run_secret_audit() {
 
 case "$MODE" in
   db)             run_db ;;
+  wiki-copy)      run_wiki_copy ;;
   secrets-ssd)    run_secrets ssd "$REPO_SSD_SECRETS" ;;
   secrets-gdrive) run_secrets gdrive "$REPO_GDRIVE_SECRETS" ;;
   general-ssd)    run_general_ssd ;;
@@ -460,6 +484,7 @@ case "$MODE" in
     rc=0
     db_failed=0
     run_db || { rc=1; db_failed=1; fail_note "DB 사본 만들기"; }
+    run_wiki_copy || { rc=1; fail_note "위키 사본 만들기 (이전 사본으로 백업함)"; }
     run_secrets ssd "$REPO_SSD_SECRETS" || { rc=1; fail_note "외장 SSD 비밀 백업"; }
     run_secrets gdrive "$REPO_GDRIVE_SECRETS" || { rc=1; fail_note "구글 드라이브 비밀 백업"; }
     run_general_ssd || { rc=1; fail_note "외장 SSD 일반 백업"; }
