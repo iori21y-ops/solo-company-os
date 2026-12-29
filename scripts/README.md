@@ -118,3 +118,15 @@ Claude가 자동:
   `(umask 077; pbpaste | tr -d '[:space:]' > ~/.cadam-secrets/claude_oauth_token); echo -n "" | pbcopy; wc -c ~/.cadam-secrets/claude_oauth_token`
 - 이미 켜져 있던 상주 서비스는 재시작해야 토큰을 받는다(주기 실행 작업은 다음 실행부터 자동).
 - 별도: `~/.cadam-secrets/claude-token.env`(10-26)는 linear_approval·linear_diagnose·audit-agent·server-health-check가 직접 읽는 옛 토큰 파일 — 이 장치와 별개.
+
+## agy_worker.py
+
+Claude Code에서 Antigravity(`agy`)를 일꾼으로 부르는 스크립트. 지정한 파일만 열어 주고 터미널 명령·비밀 파일·`_data` 접근은 자동으로 막는다.
+
+- `python3 scripts/agy_worker.py read -p "할 일" 파일...` — 파일 읽기·요약 (Hydrogen, 읽기 전용)
+- `python3 scripts/agy_worker.py review -p "할 일" 파일...` — 검토·2차 의견 (Neon, 읽기 전용)
+- `python3 scripts/agy_worker.py edit -p "할 일" 파일... [--ref 참고파일]` — 임시 git 작업 사본(worktree)에서 지정 파일만 수정·생성 (Neon)
+- `python3 scripts/agy_worker.py apply <작업사본>` — 검토한 변경을 원래 저장소에 반영(커밋 안 함) 후 작업 사본 정리
+- `python3 scripts/agy_worker.py drop <작업사본>` — 변경을 버리고 작업 사본 정리
+- `python3 scripts/agy_worker.py stats` — 최근 7일 호출·성공 횟수 확인
+- `-p -`로 할 일을 표준입력으로 넘길 수 있다. 규칙 원본: `governance/WORK_RULES.md §7.1.1`
