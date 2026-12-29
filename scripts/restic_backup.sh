@@ -87,6 +87,37 @@ restic_cmd() {
   fi
 }
 
+# Failed steps, one line each, so the alert says where and why instead of only naming the log.
+FAILS=""
+fail_note() { FAILS="$FAILS
+• $1"; }
+
+# check_repo <name> <repo> <password command>: run restic check and note the reason when it fails.
+# The output still goes to stdout as before; a copy is kept only long enough to read the reason from it.
+check_repo() {
+  local name="$1" repo="$2" pw="$3" out rc missing why
+  out=$(mktemp "${TMPDIR:-/tmp}/restic-check.XXXXXX") || out=/dev/null
+  restic_cmd "$repo" "$pw" check --read-data-subset=5% 2>&1 | tee "$out"
+  rc=${PIPESTATUS[0]}
+  if [ "$rc" -ne 0 ]; then
+    missing=$(grep -oE '<data/[0-9a-f]+> does not exist' "$out" | sort -u | wc -l | tr -d ' ')
+    if [ "$missing" -gt 0 ]; then
+      why="읽어 본 조각 중 ${missing}개가 없음 (백업 손상)"
+    elif grep -q 'contains damaged pack files' "$out"; then
+      why="깨진 조각이 있음 (백업 손상)"
+    elif grep -qE 'already locked|unable to create lock' "$out"; then
+      why="다른 백업 작업이 잠그고 있어 점검 못 함"
+    else
+      why=$(grep -E '^(Fatal|error)' "$out" | tail -n 1 | cut -c1-150)
+      [ -n "$why" ] || why="종료 코드 $rc"
+    fi
+    fail_note "$name: $why"
+    log "check: $name FAILED rc=$rc — $why"
+  fi
+  [ "$out" = /dev/null ] || rm -f "$out"
+  return "$rc"
+}
+
 # Common excludes for general repos (regenerable caches + all secret patterns)
 GENERAL_EXCLUDES=(
   --exclude 'node_modules'
@@ -379,14 +410,14 @@ run_prune() {
 run_check() {
   log "check: start"
   local rc=0
-  restic_cmd "$REPO_GDRIVE_GENERAL" "$PW_GENERAL" check --read-data-subset=5% || rc=1
-  restic_cmd "$REPO_GDRIVE_SECRETS" "$PW_SECRETS" check --read-data-subset=5% || rc=1
-  restic_cmd "$REPO_SSD_GENERAL" "$PW_GENERAL" check --read-data-subset=5% || rc=1
-  restic_cmd "$REPO_SSD_SECRETS" "$PW_SECRETS" check --read-data-subset=5% || rc=1
+  check_repo "구글 드라이브 일반" "$REPO_GDRIVE_GENERAL" "$PW_GENERAL" || rc=1
+  check_repo "구글 드라이브 비밀" "$REPO_GDRIVE_SECRETS" "$PW_SECRETS" || rc=1
+  check_repo "외장 SSD 일반" "$REPO_SSD_GENERAL" "$PW_GENERAL" || rc=1
+  check_repo "외장 SSD 비밀" "$REPO_SSD_SECRETS" "$PW_SECRETS" || rc=1
   if gpu_online; then
-    restic_cmd "$REPO_GPU_GENERAL" "$PW_GENERAL" check --read-data-subset=5% || rc=1
+    check_repo "GPU PC 일반" "$REPO_GPU_GENERAL" "$PW_GENERAL" || rc=1
   fi
-  run_secret_audit || rc=1
+  run_secret_audit || { rc=1; fail_note "비밀 섞임 점검: 일반 백업에 비밀 파일 이름이 있음"; }
   # Check Google Drive total quota (alert if 20TB plan dropped or free < 20%)
   local about total_tb
   about=$(rclone about gdrive: 2>/dev/null || true)
@@ -398,7 +429,7 @@ run_check() {
   if [ $rc -eq 0 ]; then
     notify "✅ restic 주간 무결성·비밀섞임 점검 통과 (오류 0)"
   else
-    notify "❌ restic 주간 점검 경고/실패 (로그 $LOG)"
+    notify "❌ restic 주간 점검 경고/실패 (로그 $LOG)$FAILS"
   fi
   return $rc
 }
@@ -428,28 +459,29 @@ case "$MODE" in
   daily)
     rc=0
     db_failed=0
-    run_db || { rc=1; db_failed=1; }
-    run_secrets ssd "$REPO_SSD_SECRETS" || rc=1
-    run_secrets gdrive "$REPO_GDRIVE_SECRETS" || rc=1
-    run_general_ssd || rc=1
-    run_general_full gdrive "$REPO_GDRIVE_GENERAL" || rc=1
-    run_general_full gpu "$REPO_GPU_GENERAL" || rc=1
+    run_db || { rc=1; db_failed=1; fail_note "DB 사본 만들기"; }
+    run_secrets ssd "$REPO_SSD_SECRETS" || { rc=1; fail_note "외장 SSD 비밀 백업"; }
+    run_secrets gdrive "$REPO_GDRIVE_SECRETS" || { rc=1; fail_note "구글 드라이브 비밀 백업"; }
+    run_general_ssd || { rc=1; fail_note "외장 SSD 일반 백업"; }
+    run_general_full gdrive "$REPO_GDRIVE_GENERAL" || { rc=1; fail_note "구글 드라이브 일반 백업"; }
+    run_general_full gpu "$REPO_GPU_GENERAL" || { rc=1; fail_note "GPU PC 일반 백업"; }
     [ $rc -eq 0 ] && run_prune
     if [ $rc -eq 0 ]; then
       date '+%F %T' > "$STATE/last-success.txt"
       notify "✅ restic 일일 백업 완료 (드라이브·외장SSD·GPU)"
     elif [ $db_failed -eq 1 ]; then
-      notify "❌ restic 일일 백업 실패 — 오늘 DB 사본(로컬 DB·Supabase·SQLite)을 새로 만들지 못했습니다. 파일 백업은 진행했지만 DB는 이전 사본일 수 있어요 (로그 $LOG)"
+      notify "❌ restic 일일 백업 실패 — 오늘 DB 사본(로컬 DB·Supabase·SQLite)을 새로 만들지 못했습니다. 파일 백업은 진행했지만 DB는 이전 사본일 수 있어요 (로그 $LOG)$FAILS"
     else
-      notify "❌ restic 일일 백업 일부 실패 (로그 $LOG)"
+      notify "❌ restic 일일 백업 일부 실패 (로그 $LOG)$FAILS"
     fi
     exit $rc
     ;;
   weekly-media)
     rc=0
-    run_media gdrive "$REPO_GDRIVE_GENERAL" || rc=1
-    run_media gpu "$REPO_GPU_GENERAL" || rc=1
+    run_media gdrive "$REPO_GDRIVE_GENERAL" || { rc=1; fail_note "구글 드라이브 미디어 백업"; }
+    run_media gpu "$REPO_GPU_GENERAL" || { rc=1; fail_note "GPU PC 미디어 백업"; }
     [ $rc -eq 0 ] && run_prune
+    [ $rc -eq 0 ] || notify "❌ restic 주간 미디어 백업 일부 실패 (로그 $LOG)$FAILS"
     exit $rc
     ;;
   check)          run_check ;;
