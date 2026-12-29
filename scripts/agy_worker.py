@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Call Antigravity (agy) as a worker from Claude Code. Rule: governance/WORK_RULES.md 7.1.1.
 
-  agy_worker.py read   -p "task" FILE...             read + summarize   (Hydrogen, read-only)
+  agy_worker.py read   -p "task" FILE...             read + summarize   (Neon, read-only; --light = Hydrogen for simple sorting)
   agy_worker.py review -p "task" FILE...             review / 2nd view  (Neon, read-only)
   agy_worker.py edit   -p "task" FILE... [--ref F]   edit or create the listed files (Neon, in a git worktree)
   agy_worker.py apply  WORKTREE                      copy the reviewed diff to the main tree (no commit), drop the worktree
@@ -21,7 +21,8 @@ import time
 
 HOME = os.path.expanduser("~")
 LOG = os.path.join(HOME, ".claude", "hooks", "state", "agy_worker.jsonl")
-MODEL = {"read": "gemini-4-hydrogen-medium", "review": "gemini-4-neon-medium", "edit": "gemini-4-neon-medium"}
+LIGHT = "gemini-4-hydrogen-medium"
+MODEL = {"read": "gemini-4-neon-medium", "review": "gemini-4-neon-medium", "edit": "gemini-4-neon-medium"}
 SECRET = re.compile(r"(^|/)\.env|cookie|secret|credential|token\.|oauth|\.pem$|\.key$|\.p12$|id_rsa|id_ed25519|"
                     r"publishers/naver/config\.json", re.I)
 WT_MARK = "/.claude/worktrees/agy-"
@@ -59,7 +60,7 @@ def log(row):
         f.write(json.dumps({"t": int(time.time()), **row}, ensure_ascii=False) + "\n")
 
 
-def call(kind, task, reads, writes, cwd, timeout):
+def call(kind, task, reads, writes, cwd, timeout, model=None):
     lines = ["아래 일을 끝까지 하고 한국어로 보고한다. 중간 경과만 말하고 끝내지 않는다.",
              "파일 도구만 쓴다. 터미널 명령과 폴더 목록 보기는 자동으로 거절되므로 쓰지 않는다.",
              "커밋·push·삭제·재시작·DB 쓰기 금지. 아래에 없는 파일은 열거나 고치지 않는다.", ""]
@@ -72,7 +73,7 @@ def call(kind, task, reads, writes, cwd, timeout):
               "보고: " + ("바꾼 파일, 확인한 방법, 못 한 것을 짧게." if writes else
                         "결론 먼저, 근거는 파일 이름과 줄로. 못 읽은 파일과 확실하지 않은 것은 따로 적는다.")]
     allow = [f"read_file({p})" for p in reads] + [f"write_file({p})" for p in writes]
-    cmd = ["agy", "--settings", json.dumps({"permissions": {"allow": allow}}), "--model", MODEL[kind],
+    cmd = ["agy", "--settings", json.dumps({"permissions": {"allow": allow}}), "--model", model or MODEL[kind],
            "--mode", "accept-edits" if writes else "plan", "--print-timeout", f"{timeout}s", "-p", "\n".join(lines)]
     start = time.time()
     try:
@@ -185,6 +186,8 @@ def main():
         s.add_argument("-p", "--prompt", required=True)
         s.add_argument("files", nargs="+")
         s.add_argument("--timeout", type=int, default=480 if k == "edit" else 240)
+        if k == "read":
+            s.add_argument("--light", action="store_true", help="Hydrogen, for simple sorting only")
         if k == "edit":
             s.add_argument("--ref", action="append", default=[], help="read-only reference file (repeatable)")
     for k in ("apply", "drop"):
@@ -200,7 +203,8 @@ def main():
     if a.kind == "edit":
         return run_edit(a)
     files = [checked_path(f) for f in a.files]
-    ok, sec = call(a.kind, a.prompt, files, [], os.path.dirname(files[0]), a.timeout)
+    ok, sec = call(a.kind, a.prompt, files, [], os.path.dirname(files[0]), a.timeout,
+                   LIGHT if getattr(a, "light", False) else None)
     log({"kind": a.kind, "ok": ok, "sec": sec, "files": len(files)})
     sys.exit(0 if ok else 1)
 

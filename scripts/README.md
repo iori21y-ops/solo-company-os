@@ -123,7 +123,7 @@ Claude가 자동:
 
 Claude Code에서 Antigravity(`agy`)를 일꾼으로 부르는 스크립트. 지정한 파일만 열어 주고 터미널 명령·비밀 파일·`_data` 접근은 자동으로 막는다.
 
-- `python3 scripts/agy_worker.py read -p "할 일" 파일...` — 파일 읽기·요약 (Hydrogen, 읽기 전용)
+- `python3 scripts/agy_worker.py read -p "할 일" 파일...` — 파일 읽기·요약 (Neon, 읽기 전용. 단순 분류만 `--light`로 Hydrogen)
 - `python3 scripts/agy_worker.py review -p "할 일" 파일...` — 검토·2차 의견 (Neon, 읽기 전용)
 - `python3 scripts/agy_worker.py edit -p "할 일" 파일... [--ref 참고파일]` — 임시 git 작업 사본(worktree)에서 지정 파일만 수정·생성 (Neon)
 - `python3 scripts/agy_worker.py apply <작업사본>` — 검토한 변경을 원래 저장소에 반영(커밋 안 함) 후 작업 사본 정리
