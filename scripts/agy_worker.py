@@ -26,6 +26,10 @@ MODEL = {"read": "gemini-4-neon-medium", "review": "gemini-4-neon-medium", "edit
 SECRET = re.compile(r"(^|/)\.env|cookie|secret|credential|token\.|oauth|\.pem$|\.key$|\.p12$|id_rsa|id_ed25519|"
                     r"publishers/naver/config\.json", re.I)
 WT_MARK = "/.claude/worktrees/agy-"
+IMAGE = re.compile(r"\.(png|jpe?g|webp|gif)$", re.I)
+# without this line the model silently reads typos as the correct word (tested 2026-12-30)
+IMAGE_RULE = ("이미지는 직접 열어 본다. 글자는 뜻으로 짐작하거나 고쳐 읽지 말고 한 자씩 보이는 그대로 옮긴 뒤 "
+              "맞춤법·숫자 자릿수와 비교한다. 볼 수 없으면 추측하지 말고 볼 수 없다고 적는다.")
 
 
 def refuse(msg):
@@ -69,6 +73,8 @@ def call(kind, task, reads, writes, cwd, timeout, model=None):
     refs = [r for r in reads if r not in writes]
     if refs:
         lines += ["읽을 파일(고치지 않는다):", *refs, ""]
+    if any(IMAGE.search(p) for p in reads):
+        lines += [IMAGE_RULE, ""]
     lines += ["할 일:", task, "",
               "보고: " + ("바꾼 파일, 확인한 방법, 못 한 것을 짧게." if writes else
                         "결론 먼저, 근거는 파일 이름과 줄로. 못 읽은 파일과 확실하지 않은 것은 따로 적는다.")]
