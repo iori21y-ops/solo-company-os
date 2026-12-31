@@ -30,6 +30,34 @@ IMAGE = re.compile(r"\.(png|jpe?g|webp|gif)$", re.I)
 # without this line the model silently reads typos as the correct word (tested 2026-12-30)
 IMAGE_RULE = ("이미지는 직접 열어 본다. 글자는 뜻으로 짐작하거나 고쳐 읽지 말고 한 자씩 보이는 그대로 옮긴 뒤 "
               "맞춤법·숫자 자릿수와 비교한다. 볼 수 없으면 추측하지 말고 볼 수 없다고 적는다.")
+VIDEO_LESSONS = os.path.join(HOME, "projects", "cadam", "services", "gpu-agent", "docs", "directing-lessons.md")
+DRAMA_CLAUDE = os.path.join(HOME, "projects", "content-engine", "brands", "drama", "CLAUDE.md")
+DRAMA_TPL = os.path.join(HOME, "projects", "content-engine", "brands", "drama", "_TEMPLATE_DIRECTING.md")
+STORY_CLAUDE = os.path.join(HOME, "projects", "content-engine", "video", "story", "CLAUDE.md")
+STORY_GUIDE = os.path.join(HOME, "projects", "content-engine", "video", "story", "SCENES_GUIDE.md")
+VIDEO_CLAUDE = os.path.join(HOME, "projects", "content-engine", "video", "CLAUDE.md")
+
+
+def auto_video_refs(paths):
+    """Attach §8 directing rules automatically whenever video/drama files are delegated to Antigravity."""
+    joined = "\n".join(paths)
+    extra = []
+    is_drama = "/brands/drama/" in joined
+    is_story = "/video/story/" in joined
+    is_video = is_drama or is_story or "/content-engine/video/" in joined or "/brands/rentailor/video/" in joined or "/services/gpu-agent/" in joined
+    if is_video and os.path.isfile(VIDEO_LESSONS):
+        extra.append(VIDEO_LESSONS)
+    if is_drama:
+        for p in (DRAMA_CLAUDE, DRAMA_TPL):
+            if os.path.isfile(p):
+                extra.append(p)
+    elif is_story:
+        for p in (STORY_CLAUDE, STORY_GUIDE, VIDEO_CLAUDE):
+            if os.path.isfile(p):
+                extra.append(p)
+    elif "/content-engine/video/" in joined and os.path.isfile(VIDEO_CLAUDE):
+        extra.append(VIDEO_CLAUDE)
+    return [p for p in extra if p not in paths]
 
 
 def refuse(msg):
@@ -65,20 +93,24 @@ def log(row):
 
 
 def call(kind, task, reads, writes, cwd, timeout, model=None):
+    extra_refs = auto_video_refs(list(reads) + list(writes))
+    all_reads = list(reads) + [p for p in extra_refs if p not in reads]
     lines = ["아래 일을 끝까지 하고 한국어로 보고한다. 중간 경과만 말하고 끝내지 않는다.",
              "파일 도구만 쓴다. 터미널 명령과 폴더 목록 보기는 자동으로 거절되므로 쓰지 않는다.",
              "커밋·push·삭제·재시작·DB 쓰기 금지. 아래에 없는 파일은 열거나 고치지 않는다.", ""]
+    if extra_refs:
+        lines += ["영상·드라마 필수 기준: 읽을 파일에 포함된 directing-lessons.md §8(모든 영상 §8.1 공통 + 렌테일러 §8.2 / 드라마 §8.3, 장면표 §8.5)과 해당 폴더 CLAUDE.md 규칙을 반드시 먼저 읽고 적용한다.", ""]
     if writes:
         lines += ["고치거나 새로 만들 파일(이 파일만):", *writes, ""]
-    refs = [r for r in reads if r not in writes]
+    refs = [r for r in all_reads if r not in writes]
     if refs:
         lines += ["읽을 파일(고치지 않는다):", *refs, ""]
-    if any(IMAGE.search(p) for p in reads):
+    if any(IMAGE.search(p) for p in all_reads):
         lines += [IMAGE_RULE, ""]
     lines += ["할 일:", task, "",
               "보고: " + ("바꾼 파일, 확인한 방법, 못 한 것을 짧게." if writes else
                         "결론 먼저, 근거는 파일 이름과 줄로. 못 읽은 파일과 확실하지 않은 것은 따로 적는다.")]
-    allow = [f"read_file({p})" for p in reads] + [f"write_file({p})" for p in writes]
+    allow = [f"read_file({p})" for p in all_reads] + [f"write_file({p})" for p in writes]
     cmd = ["agy", "--settings", json.dumps({"permissions": {"allow": allow}}), "--model", model or MODEL[kind],
            "--mode", "accept-edits" if writes else "plan", "--print-timeout", f"{timeout}s", "-p", "\n".join(lines)]
     start = time.time()

@@ -12,11 +12,10 @@
 - 아래 공통 부분에 나오는 Claude 전용 도구 이름(`SendUserFile` 파일 보내기, `/advisor` 등)은 안티그래비티에 없다. 사진·파일은 바로 phone-view 폴더 방식으로 보여 준다. Claude의 `worker`(Sonnet)·`finder`(Haiku)는 여기서는 위 Gemini 일꾼으로 바꿔 읽는다.
 - **외장 볼륨(`_data`) 무한 멈춤 주의**: `~/projects/_data`(= `/Volumes/NVMe2T/_data` 심볼릭 링크) 및 `/Volumes/` 아래 경로에는 `read_file`·`edit_file`·`write_file` 내장 파일 도구를 절대 직접 호출하지 않는다(휴대폰 원격 세션에서 데스크톱 볼륨 권한 팝업 대기에 걸려 세션이 영구 멈춤 — `PreToolUse` 훅이 차단함). 반드시 `run_command`(`BypassSandbox: true`)의 `python3`·`head`·`sed`·`cp` 등으로 다루고, 읽기 전용 샌드박스 일꾼(`finder`·`research`)에게 `_data` 경로 읽기를 위임하지 않는다.
 
-## 안티그래비티 전용 — Claude Code와 메모리 공유 (2026-12-08 사장님 결정)
-Claude Code와 **같은 메모리 폴더를 함께 읽고 쓴다.** 안티그래비티 자체 기억(knowledge·brain)보다 이 폴더가 우선이다.
-- **위치**: `~/.claude/projects/<폴더 이름>/memory/`. `<폴더 이름>` = 작업 폴더 전체 경로에서 영문·숫자가 아닌 글자를 모두 `-`로 바꾼 것.
-  - 예: `/Users/kim/projects` → `-Users-kim-projects` (공용), `/Users/kim/projects/cadam` → `-Users-kim-projects-cadam`, `/Users/kim/projects/_meta` → `-Users-kim-projects--meta`.
-- **작업 시작 전 읽기**: ① 공용 `~/.claude/projects/-Users-kim-projects/memory/MEMORY.md` ② 작업 폴더에 맞는 폴더의 `MEMORY.md`(있으면). 목차 한 줄 설명을 보고 이번 작업과 관련 있는 메모 파일은 열어 읽는다. 메모에 적힌 파일·설정이 지금도 있는지는 쓰기 전에 확인한다(메모는 쓸 당시 기준).
+## 안티그래비티 전용 — Claude Code와 메모리 공유 (2026-12-08·12-29 사장님 결정)
+Claude Code와 **같은 공용 메모리 한곳을 함께 읽고 쓴다.** 안티그래비티 자체 기억(knowledge·brain)보다 이 폴더가 우선이다.
+- **공용 원본 위치(쓰기·읽기 기본)**: `~/.claude/projects/-Users-kim-projects/memory/` (2026-12-29 사장님 결정: 어느 폴더·프로젝트에서 연 세션이든 새 메모와 목차 줄은 이 공용 한곳에만 쓴다. 옛 폴더별 메모리 `~/.claude/projects/<폴더 이름>/memory/`에 이미 있는 메모는 읽기만 하고 새로 쓰지 않는다).
+- **작업 시작 전 읽기**: 공용 `~/.claude/projects/-Users-kim-projects/memory/MEMORY.md`(및 필요 시 작업 폴더의 옛 `MEMORY.md`). 목차 한 줄 설명을 보고 이번 작업과 관련 있는 메모 파일만 열어 읽는다. 메모에 적힌 파일·설정이 지금도 있는지는 쓰기 전에 확인한다(메모는 쓸 당시 기준).
 - **쓰기**: 사장님 지시·교정(feedback), 진행 중 작업·결정(project), 사장님에 대한 것(user), 외부 자료 위치(reference)가 생기면 Claude와 **같은 형식**으로 남긴다.
   - 파일 하나 = 사실 하나. 맨 위 머리말:
     ```
