@@ -51,6 +51,7 @@ DETAIL = "docs/claude-md-detail.md"
 DETAIL_HEAD = "# CLAUDE.md에서 옮긴 상세 내용\n\n> 자동으로 읽히지 않는다. CLAUDE.md의 해당 칸이 가리킬 때 읽는다. 원문 그대로이며 지금도 유효한 규칙이 들어 있다.\n"
 # Lines with these words always stay in CLAUDE.md, whatever the AI says.
 LOCK_RE = re.compile(r"금지|절대|반드시|꼭|승인|비밀|개인정보|삭제|지우지|push|배포|않는다|않음|말 것|말고|안 된다|안 됨|안 돼|마라|하지 마")
+SKIP_RE = re.compile(r"(^|/)(_archive|_data|dist|node_modules|_wt-[^/]*|\.[^/]*)(/|$)|cadam-web-(live|redesign)")
 HEAD_RE = re.compile(r"^#{1,6}\s")
 
 
@@ -82,7 +83,14 @@ def write(p: Path, text: str) -> None:
 
 # ── report lines ────────────────────────────────────────────────────────────
 def size_lines() -> list[str]:
-    big = sorted(((size(PROJECTS / t / "CLAUDE.md"), t) for t in TARGETS), reverse=True)
+    found = {HOME / ".claude/CLAUDE.md": "전역", PROJECTS / "CLAUDE.md": "본사"}
+    for pat in ("*/CLAUDE.md", "*/*/CLAUDE.md"):
+        for p in PROJECTS.glob(pat):
+            rel = str(p.parent.relative_to(PROJECTS))
+            # skip archives, data, build output, and worktree copies (their .git is a file)
+            if not SKIP_RE.search(rel) and not (p.parent / ".git").is_file() and not p.is_symlink():
+                found[p] = rel
+    big = sorted(((size(p), t) for p, t in found.items()), reverse=True)
     over = [f"`{t}` {n / 1000:.1f}KB" for n, t in big if n > LIMIT]
     out = [f"📏 지침 크기({LIMIT // 1000}KB 기준): " + ("넘음 " + " · ".join(over) if over else "모두 기준 안 ✅")]
     mem = size(HOME / ".claude/projects/-Users-kim-projects/memory/MEMORY.md")
@@ -174,7 +182,7 @@ def build(text: str, chosen: list[int], detail_old: str, today: str) -> tuple[st
         if key not in pointed:
             pointed.add(key)
             name, parent = section_name(lines, heads[i]), None
-            keep.append(f"- 이 칸의 상세는 `{DETAIL}`의 「{name}」 칸에 있다 — 이 일을 하기 전에 읽는다.")
+            keep.append(" " * indent(l) + f"- 이 칸의 상세는 `{DETAIL}`의 「{name}」 칸에 있다 — 이 일을 하기 전에 읽는다.")
             moved += ["", f"## {name} ({today} 옮김)"]
         stay = [q for q in parents[i] if q not in pick]
         if stay and stay[-1] != parent:
@@ -345,12 +353,12 @@ def monthly() -> list[str]:
 
 
 def apply(d: dict) -> tuple[str, str]:
-    """(status, message). status 'asked' with an empty message means: try again at the next poll."""
+    """(status, message). status 'asked' + the reason means: busy now, try again at the next poll."""
     repo = PROJECTS / d["repo"]
     f, det = repo / "CLAUDE.md", repo / DETAIL
     busy = why_not_ready(repo)
     if busy:
-        return "asked", ""
+        return "asked", busy
     text = read(f)
     if sha(text) != d["sha"]:
         return "stale", "⚠️ 승인 전에 지침이 바뀌어 적용하지 않았습니다. 다음 달에 새 초안을 만듭니다."
@@ -399,13 +407,21 @@ def poll() -> None:
             if c["status"] != "asked":
                 continue
             msg = ""
+            old = datetime.now(KST) - datetime.fromisoformat(c["asked_at"]) > timedelta(days=14)
             try:
                 if dc.owner_reacted(c["channel_id"], c["msg_id"], "❌", owner):
                     c["status"], msg = "kept", "⏸️ 지침을 그대로 두었습니다."
                     st["declined"][c["repo"]] = c["sha"]
                 elif dc.owner_reacted(c["channel_id"], c["msg_id"], "✅", owner):
                     c["status"], msg = apply(c)
-                elif datetime.now(KST) - datetime.fromisoformat(c["asked_at"]) > timedelta(days=14):
+                    if c["status"] == "asked":  # busy repo: say so once, then keep trying until it expires
+                        if old:
+                            c["status"], msg = "expired", f"⚠️ 14일 동안 적용하지 못해 카드를 닫았습니다({msg}). 다음 달에 새 초안을 만듭니다."
+                        elif c.get("told"):
+                            msg = ""
+                        else:
+                            c["told"], msg = True, f"✅ 확인했습니다. {msg} — 끝나면 자동으로 적용합니다."
+                elif old:
                     c["status"] = "expired"
             except Exception as e:  # noqa: BLE001 - results of the other cards must still be saved; retried next poll
                 print(f"[instruction_trim] {c['repo']}: {e}", file=sys.stderr)
