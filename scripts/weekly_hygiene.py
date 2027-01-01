@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Weekly hygiene report & 1-click _archive cleanup card (2026-12-10 owner decision #6).
 
-Read-only towards all git repos (NEVER auto-commits, NEVER auto-pushes, NEVER uses rm -rf).
+Read-only towards all git repos, with one exception: after the owner's ✅ on an instruction-trim card,
+instruction_trim.py commits that CLAUDE.md move (2027-01-01 owner decision). NEVER pushes, NEVER uses rm -rf.
 Modes:
   --report [--dry-run] : Monday 09:15 (com.solo.weekly-hygiene). Summarizes:
       1) uncommitted / untracked file counts + unpushed commits across the main repos (flags recent <60m activity as active session);
@@ -173,10 +174,37 @@ def old_archive_folders(min_age_days: int = 7) -> list[dict]:
     return out
 
 
+def instruction_size_lines() -> list[str]:
+    try:
+        import instruction_trim
+        return instruction_trim.size_lines()
+    except Exception as e:  # noqa: BLE001 - must not stop the weekly report
+        return [f"⚠️ 지침 크기 점검 실패: {str(e)[:120]}"]
+
+
+def run_instruction_trim(report: bool) -> None:
+    """Runs after the archive work. A failure is alerted at most once a day and never stops this job."""
+    try:
+        import instruction_trim
+        if report:
+            print("\n".join(instruction_trim.monthly()))
+        else:
+            instruction_trim.poll()
+    except Exception as e:  # noqa: BLE001
+        print(f"[instruction_trim] {e}", file=sys.stderr)
+        mark = Path("/tmp") / f"instruction-trim-alert-{now_kst():%Y%m%d}"
+        if not mark.exists():
+            mark.touch()
+            try:
+                notify.send(f"⚠️ 지침 자동 정리 실패: {str(e)[:300]}", "system")
+            except Exception as e2:  # noqa: BLE001
+                print(f"[instruction_trim] alert failed: {e2}", file=sys.stderr)
+
+
 def cmd_report(dry_run: bool) -> int:
     t = now_kst()
     repos = repo_hygiene_lines()
-    meta_lines = infra_and_doc_lines()
+    meta_lines = infra_and_doc_lines() + instruction_size_lines()
     archives = old_archive_folders(7)
 
     body = [f"🧹 **주간 코드·문서·보관함 위생 보고 ({t:%Y-%m-%d})**", "_(읽기 전용 요약 — 타 세션 보호를 위해 자동 커밋·push는 하지 않습니다)_", ""]
@@ -276,7 +304,11 @@ def main() -> int:
     g.add_argument("--poll", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    return cmd_report(a.dry_run) if a.report else cmd_poll(a.dry_run)
+    try:
+        return cmd_report(a.dry_run) if a.report else cmd_poll(a.dry_run)
+    finally:
+        if not a.dry_run:
+            run_instruction_trim(a.report)
 
 
 if __name__ == "__main__":
